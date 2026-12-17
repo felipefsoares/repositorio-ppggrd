@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produção Acadêmica PPGGRD/UFPA – Protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== PALETA — troque aqui para alinhar ao site do PPGGRD ===== */
+:root{
+  --primaria:#0B3D6E;        /* cabeçalho de seções, hero, rodapé */
+  --primaria-escura:#072A4D;
+  --acento:#A6192E;          /* destaques, números, marcadores */
+  --link:#0B4F8C;            /* links e botões */
+  --tinta:#16202B;           /* texto principal */
+  --suave:#4D5A68;           /* texto secundário (7:1 sobre branco) */
+  --fundo:#F5F7FA;
+  --superficie:#FFFFFF;
+  --borda:#D9E0E8;
+  --tinta-clara:#E8F0F8;     /* fundos de destaque */
+  --ok:#1C6B3A;--pend:#8A4B00;--rev:#0B4F8C;
+  --foco:#FFCD07;
+  --raio:14px;--raio-p:8px;
+  --sombra:0 1px 2px rgba(16,32,48,.06),0 4px 16px rgba(16,32,48,.06);
+  --sombra-alta:0 2px 4px rgba(16,32,48,.08),0 12px 32px rgba(16,32,48,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;font-family:Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(--tinta);background:var(--fundo);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--tinta);outline-offset:2px;box-shadow:0 0 0 6px var(--foco);border-radius:4px}
+h1:focus{outline:none;box-shadow:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1200px;margin:auto;padding:0 1rem}
+.lista-limpa{list-style:none;padding:0;margin:0}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2;letter-spacing:-.02em;margin:.25rem 0 .75rem;color:var(--primaria)}
+h2{font-size:1.3rem;letter-spacing:-.01em;margin:2.25rem 0 1rem;color:var(--tinta)}
+h3{font-size:1.05rem;line-height:1.35;margin:.25rem 0}
+.sobre{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acento);margin:0}
+.cab-secao{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem;margin:2.5rem 0 1rem}
+.cab-secao h2{margin:0}
+
+/* Barra de acessibilidade */
+#barra{background:var(--primaria-escura);color:#fff;font-size:.8rem}
+#barra .wrap{display:flex;flex-wrap:wrap;gap:.25rem 1rem;justify-content:space-between;padding:.2rem 1rem}
+#barra ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.1rem .5rem}
+#barra a,#barra button{color:#fff;background:none;border:0;font:inherit;min-height:28px;min-width:28px;padding:.2rem .35rem;cursor:pointer;text-decoration:none;border-radius:4px}
+#barra a:hover,#barra button:hover{background:rgba(255,255,255,.12)}
+
+/* Cabeçalho */
+header.top{position:sticky;top:0;z-index:50;background:var(--superficie);border-bottom:1px solid var(--borda);box-shadow:0 4px 14px rgba(16,32,48,.06)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 1rem;max-width:none}
+.marca{display:flex;align-items:center;gap:.75rem;text-decoration:none;color:var(--tinta)}
+.brasao{height:48px;width:auto;flex:none;display:block}
+.marca strong{display:block;font-size:1.05rem;letter-spacing:-.01em;color:var(--primaria)}
+.marca small{display:block;font-size:.78rem;color:var(--suave);line-height:1.3}
+
+/* Busca global */
+.faixa{padding:1rem 0 0}
+.restrita .faixa,.inicio .faixa{display:none}
+.busca{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);padding:.5rem;box-shadow:var(--sombra)}
+.busca label{flex-basis:100%;font-size:.85rem;margin:.1rem .4rem}
+.busca input{flex:1 1 14rem;border:0;background:var(--fundo)}
+.hero .busca{padding:.6rem;box-shadow:var(--sombra-alta);border:0}
+.hero .busca label{color:var(--suave)}
+
+/* Formulários */
+input,select,textarea{font:inherit;color:var(--tinta);background:var(--superficie);padding:.65rem .8rem;border:1.5px solid #6B7682;border-radius:var(--raio-p);min-height:44px;width:100%}
+input:hover,select:hover,textarea:hover{border-color:var(--tinta)}
+label{font-weight:600;display:block;margin:.9rem 0 .3rem;font-size:.95rem}
+.chk label{display:flex;gap:.6rem;font-weight:400;margin:.2rem 0;align-items:center;min-height:32px}
+.chk input{width:20px;height:20px;min-height:20px;accent-color:var(--primaria)}
+.chk .qtd{margin-left:auto;font-size:.8rem;color:var(--suave);background:var(--fundo);border-radius:999px;padding:0 .5rem}
+fieldset{border:0;border-top:1px solid var(--borda);margin:0 0 .5rem;padding:.75rem 0 .25rem}
+legend{font-weight:700;padding:0 .4rem 0 0;font-size:.95rem}
+.painel fieldset:first-of-type{border-top:0}
+summary{min-height:44px;cursor:pointer;padding:.5rem 0;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.ajuda{font-size:.85rem;color:var(--suave);margin:.3rem 0 0}
+
+/* Botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:var(--link);color:#fff;border:2px solid var(--link);border-radius:999px;padding:.55rem 1.25rem;font:inherit;font-weight:600;min-height:44px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.btn:hover{box-shadow:var(--sombra-alta);transform:translateY(-1px)}
+.btn.sec{background:transparent;color:var(--link)}
+.btn.claro{background:#fff;color:var(--primaria);border-color:#fff}
+.btn.contorno-claro{background:transparent;color:#fff;border-color:#fff}
+.acoes{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--primaria-escura) 0%,var(--primaria) 60%,#14598F 100%);color:#fff;border-radius:28px;padding:2.5rem 0 2rem;width:min(100% - 2rem,1168px);margin:0 auto}
+.hero .wrap{max-width:none;padding:0 clamp(1.25rem,4vw,2.5rem)}
+.hero::after{content:"";position:absolute;inset:auto -10% -60% auto;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.10),transparent 65%);pointer-events:none}
+.hero h1{color:#fff;max-width:20ch}
+.hero p.lead{font-size:1.1rem;max-width:56ch;color:#E3ECF5;margin:0 0 1.5rem}
+.hero .sobre{color:#FFD9DE}
+.numeros{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;margin-top:1.75rem}
+.numeros li{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:var(--raio);padding:.9rem 1rem;font-size:.9rem;color:#E3ECF5}
+.numeros strong{display:block;font-size:1.9rem;line-height:1.1;color:#fff;letter-spacing:-.02em}
+.atalhos-busca{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.75rem;font-size:.85rem;color:#E3ECF5}
+.atalhos-busca a{color:#fff;background:rgba(255,255,255,.12);border-radius:999px;padding:.2rem .7rem;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}
+
+main{padding:1rem 0 3rem}
+.tela{display:none}.tela.ativa{display:block}
+
+/* Cards */
+.grade{display:grid;gap:1rem;grid-template-columns:1fr}
+.card{display:block;background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);padding:1.25rem;box-shadow:var(--sombra);color:var(--tinta)}
+.card-link{transition:transform .15s,box-shadow .15s}
+.card-link:hover{transform:translateY(-2px);box-shadow:var(--sombra-alta)}
+.trab{display:flex;flex-direction:column;gap:.35rem;height:100%}
+.trab h3 a{color:var(--tinta);text-decoration:none}
+.trab h3 a:hover{color:var(--link);text-decoration:underline}
+.trab .rodape-card{margin-top:auto;padding-top:.6rem;border-top:1px solid var(--borda);display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--suave)}
+.tipo{display:inline-flex;align-items:center;gap:.35rem;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--primaria)}
+.tipo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acento)}
+.meta{color:var(--suave);font-size:.9rem;margin:0}
+.tag{display:inline-flex;align-items:center;background:var(--tinta-clara);color:var(--primaria);border-radius:999px;padding:.1rem .65rem;font-size:.8rem;font-weight:500;margin:.15rem .15rem .15rem 0}
+.tema{display:flex;flex-direction:column;gap:.25rem;text-decoration:none;border-top:4px solid var(--primaria)}
+.tema strong{color:var(--tinta);font-size:1rem}
+.tema .qtd{font-size:1.6rem;font-weight:800;color:var(--acento);letter-spacing:-.02em;line-height:1}
+.tema .grupo{font-size:.8rem;color:var(--suave)}
+.tema:nth-child(4n+2){border-top-color:var(--acento)}
+.x{min-width:24px;min-height:24px;border:0;background:none;font:inherit;cursor:pointer;color:inherit;border-radius:50%;margin-left:.2rem}
+.x:hover{background:rgba(0,0,0,.08)}
+
+/* Layouts */
+.cols,.duo,.admin,.linha,.trabalho-grid{display:grid;gap:1.25rem}
+.painel{background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);padding:1rem 1.25rem;box-shadow:var(--sombra)}
+.chips-ativos{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.5rem 0 1rem}
+.barra-result{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;align-items:center;margin-bottom:.5rem}
+.barra-result label{display:inline;margin:0 .4rem 0 0;font-weight:500}
+.paginacao{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:1.5rem}
+.paginacao a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 .9rem;border-radius:999px;border:1px solid var(--borda);background:var(--superficie);text-decoration:none;font-weight:600}
+.paginacao a[aria-current]{background:var(--primaria);color:#fff;border-color:var(--primaria)}
+.trilha{font-size:.88rem;color:var(--suave);margin:.5rem 0}
+.trilha a{color:var(--suave)}
+
+/* Página do trabalho */
+.cab-trabalho{background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);padding:1.5rem;box-shadow:var(--sombra);margin-bottom:1.25rem}
+.cab-trabalho h1{font-size:clamp(1.4rem,3.2vw,2rem)}
+.acess{background:linear-gradient(180deg,#FFF8E6,#FFFDF7);border:1px solid #F0DDB0;border-radius:var(--raio);padding:1.25rem 1.5rem}
+.acess h2{margin-top:0;color:var(--pend);display:flex;align-items:center;gap:.5rem}
+.acess dl{display:grid;gap:.9rem;margin:0}
+.acess dt{font-weight:700}
+.acess dd{margin:0}
+.ficha dl{margin:0}
+.ficha dt{font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--suave);margin-top:.9rem}
+.ficha dt:first-child{margin-top:0}
+.ficha dd{margin:.15rem 0 0}
+.citacao{background:var(--fundo);border-left:4px solid var(--primaria);border-radius:var(--raio-p);padding:.9rem 1rem;font-size:.95rem}
+
+/* Erros */
+.erros{border:2px solid var(--acento);background:#FDF2F4;padding:.25rem 1.25rem;border-radius:var(--raio);margin:1rem 0}
+.erros h2{color:var(--acento);margin:.75rem 0 .25rem;font-size:1.05rem}
+.aviso-ok{display:flex;gap:.6rem;align-items:center;border:2px solid var(--ok);background:#EEF7F1;color:#123F23;font-weight:600;padding:.85rem 1.1rem;border-radius:var(--raio);margin:1rem 0}
+.aviso-ok::before{content:'✓';display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--ok);color:#fff;flex:none}
+.alto .aviso-ok{background:#000;color:#fff;border-color:#fff}
+.erro{color:var(--acento);font-weight:600;margin:.3rem 0 0;font-size:.9rem}
+[aria-invalid=true]{border-color:var(--acento);border-width:2px;background:#FFF8F9}
+
+/* Tabelas */
+.tabela{background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);box-shadow:var(--sombra);overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:38rem}
+caption{text-align:left;font-weight:700;padding:1rem 1rem .25rem}
+th,td{border-bottom:1px solid var(--borda);padding:.75rem 1rem;text-align:left;vertical-align:top}
+thead th{background:var(--fundo);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave)}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+tbody tr:hover{background:#FAFBFD}
+.st{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.88rem;white-space:nowrap}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st.ok{color:var(--ok)}.st.pend{color:var(--pend)}.st.rev{color:var(--rev)}
+
+/* Mapa */
+.mapa{width:100%;height:auto;display:block;background:var(--tinta-clara);border-radius:var(--raio)}
+.mapa-card{padding:.5rem}
+
+/* Área restrita */
+.kpi{display:flex;flex-direction:column;gap:.15rem}
+.kpi strong{font-size:2rem;line-height:1.1;letter-spacing:-.02em;color:var(--primaria)}
+.kpi span{color:var(--suave);font-size:.9rem}
+.kpi.alerta strong{color:var(--pend)}
+.acao-destaque{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 1.5rem;background:linear-gradient(135deg,var(--primaria-escura) 0%,var(--primaria) 70%);color:#fff;border-radius:var(--raio);padding:1.5rem;margin:1rem 0;box-shadow:var(--sombra-alta)}
+.acao-destaque h2{color:#fff;margin:0 0 .25rem;font-size:1.35rem}
+.acao-destaque p{margin:0;color:#E3ECF5;max-width:46ch}
+.acao-destaque .btn{background:#fff;color:var(--primaria-escura);border-color:#fff;min-height:56px;padding:.6rem 1.75rem;font-size:1.1rem;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.acao-destaque .btn:hover{background:var(--tinta-clara)}
+.pend-lista li{display:flex;flex-direction:column;gap:.2rem;padding:.9rem 0;border-bottom:1px solid var(--borda)}
+.pend-lista li:last-child{border-bottom:0}
+.form-card{background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);padding:.5rem 1.25rem 1rem;box-shadow:var(--sombra);margin-bottom:1rem}
+.form-card legend{font-size:1.05rem;padding-top:1rem;color:var(--primaria)}
+.form-card fieldset{border-top:0;padding-top:0}
+.form-card fieldset fieldset{border-top:1px solid var(--borda);padding-top:.5rem}
+.rodape-form{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
+.login-wrap{display:grid;gap:1.5rem;align-items:stretch;margin-top:1rem}
+.login-lado{background:linear-gradient(135deg,var(--primaria-escura),var(--primaria));color:#fff;border-radius:var(--raio);padding:2rem}
+.login-lado h2{color:#fff;margin-top:0}
+.login-lado li{margin:.4rem 0;color:#E3ECF5}
+
+/* Rodapé */
+footer#rodape{background:var(--primaria-escura);color:#DCE7F2;padding:2.5rem 0 1.5rem;font-size:.9rem;margin-top:2rem}
+footer#rodape strong{color:#fff}
+footer a{color:#fff}
+.rodape-grid{display:grid;gap:1.5rem}
+.rodape-base{border-top:1px solid rgba(255,255,255,.15);margin-top:1.5rem;padding-top:1rem;font-size:.8rem}
+
+/* Etiquetas clicáveis (RF-16) */
+a.tag{text-decoration:none}
+a.tag:hover{background:var(--primaria);color:#fff}
+.semelhantes{display:grid;gap:.5rem}
+.semelhantes a{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:44px;padding:.5rem .9rem;border:1px solid var(--borda);border-radius:var(--raio-p);text-decoration:none;font-weight:500;background:var(--superficie)}
+.semelhantes a:hover{border-color:var(--link);background:var(--tinta-clara)}
+.semelhantes .qtd{font-size:.8rem;color:var(--suave);white-space:nowrap}
+.fonte{display:flex;gap:.6rem;align-items:flex-start;font-size:.88rem;color:var(--suave);border-top:1px solid var(--borda);padding-top:.9rem;margin-top:1rem}
+.compartilhar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.compartilhar .btn{padding:.45rem 1rem}
+
+/* Busca avançada: linhas dinâmicas */
+.termo-linha{position:relative;border:1px dashed var(--borda);border-radius:var(--raio-p);padding:0 .75rem .75rem;margin-top:.75rem}
+.termo-linha .remover{margin-top:.5rem}
+
+/* Mapa interativo (RF-18, RF-19) */
+.mapa a{cursor:pointer}
+.mapa a:focus{outline:none}
+.mapa a:focus-visible circle.alvo,.mapa a:hover circle.alvo{stroke:var(--foco);stroke-width:5}
+.local-painel h3{margin:0 0 .25rem}
+.local-painel .lista-trab li{padding:.75rem 0;border-bottom:1px solid var(--borda)}
+.local-painel .lista-trab li:last-child{border-bottom:0}
+.btn-link{background:none;border:0;padding:0;font:inherit;color:var(--link);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:24px;font-weight:600;text-align:left}
+tr[aria-current] th,tr[aria-current] td{background:var(--tinta-clara)}
+.aviso{display:flex;gap:.6rem;background:var(--tinta-clara);border-radius:var(--raio-p);padding:.75rem 1rem;font-size:.9rem;margin:1rem 0}
+
+/* Interruptor publicar/ocultar (RF-24) */
+.switch{display:inline-flex;align-items:center;gap:.5rem;background:none;border:0;padding:.25rem 0;font:inherit;color:var(--tinta);cursor:pointer;min-height:44px;white-space:nowrap}
+.switch .trilho{position:relative;width:40px;height:24px;border-radius:999px;background:#8A949E;transition:background .15s;flex:none}
+.switch .trilho::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch[aria-checked=true] .trilho{background:var(--ok)}
+.switch[aria-checked=true] .trilho::after{transform:translateX(16px)}
+.btn-perigo{background:var(--acento);border-color:var(--acento)}
+.link-perigo{color:var(--acento)}
+
+/* Diálogo de confirmação */
+dialog{border:0;border-radius:var(--raio);padding:1.5rem;max-width:min(30rem,calc(100vw - 2rem));box-shadow:var(--sombra-alta);color:var(--tinta);background:var(--superficie)}
+dialog::backdrop{background:rgba(7,20,35,.55)}
+dialog h2{margin-top:0;color:var(--acento)}
+
+/* Abas (listas de classificação, RF-22) */
+[role=tablist]{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:1px solid var(--borda);margin:1rem 0}
+[role=tab]{background:none;border:0;border-bottom:3px solid transparent;padding:.6rem 1rem;font:inherit;font-weight:600;color:var(--suave);cursor:pointer;min-height:44px;margin-bottom:-1px}
+[role=tab][aria-selected=true]{color:var(--primaria);border-bottom-color:var(--acento)}
+[role=tab]:hover{color:var(--tinta)}
+.add-item{display:grid;gap:0 1rem;align-items:end}
+@media(min-width:768px){.add-item{grid-template-columns:2fr 1fr auto}.add-item.locais{grid-template-columns:2fr 1fr 1fr auto}}
+
+/* Mapa do protótipo */
+.telas-grupo{display:grid;gap:.75rem}
+.tela-item{display:flex;flex-direction:column;gap:.3rem;text-decoration:none}
+.tela-item strong{color:var(--tinta)}
+.rf{font-size:.75rem;font-weight:700;color:var(--primaria);background:var(--tinta-clara);border-radius:4px;padding:.05rem .4rem;margin-right:.2rem;display:inline-block;margin-top:.15rem}
+.selo-novo{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#fff;background:var(--acento);border-radius:999px;padding:.05rem .5rem;margin-left:.4rem;vertical-align:middle}
+
+/* ===== Estrutura: cabeçalho fixo + menu lateral ===== */
+[hidden]{display:none!important}
+:root{--larg-menu:16.5rem;--larg-menu-r:4.75rem}
+html{scroll-padding-top:calc(var(--alt-cab,76px) + .75rem)}
+#barra .wrap{max-width:none}
+.cab-esq{display:flex;align-items:center;gap:.6rem;min-width:0}
+.bt-icone{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--borda);background:var(--superficie);color:var(--tinta);cursor:pointer;flex:none;padding:0}
+.bt-icone:hover{background:var(--tinta-clara)}
+.ico{width:22px;height:22px;flex:none;display:block}
+.btn .ico{width:20px;height:20px}
+
+/* Acesso: botão Área restrita ou ícone da conta */
+.acesso{display:flex;align-items:center;gap:.5rem;flex:none}
+.usuario-wrap{position:relative}
+.bt-usuario{border-radius:50%;background:var(--primaria);color:#fff;border-color:var(--primaria)}
+.bt-usuario:hover{background:var(--primaria-escura)}
+.popover{position:absolute;right:0;top:calc(100% + .6rem);width:min(21rem,calc(100vw - 2rem));background:var(--superficie);border:1px solid var(--borda);border-radius:var(--raio);box-shadow:var(--sombra-alta);padding:1rem;z-index:60}
+.popover::before{content:"";position:absolute;right:15px;top:-7px;width:12px;height:12px;background:var(--superficie);border-left:1px solid var(--borda);border-top:1px solid var(--borda);transform:rotate(45deg)}
+.pop-cab{display:flex;gap:.75rem;align-items:center;padding-bottom:.75rem;border-bottom:1px solid var(--borda)}
+.pop-cab strong{display:block;line-height:1.3}
+.pop-cab .meta{word-break:break-all}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--primaria);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.pop-dados{display:grid;grid-template-columns:auto 1fr;gap:.25rem .75rem;margin:.75rem 0;font-size:.9rem}
+.pop-dados dt{font-weight:600;color:var(--suave)}
+.pop-dados dd{margin:0}
+.pop-acoes{display:flex;gap:.5rem;flex-wrap:wrap}
+.pop-acoes .btn{flex:1;white-space:nowrap}
+
+/* Menu lateral (gaveta no celular, fixo no computador) */
+.conteudo-col{min-width:0}
+.menu-lateral{position:fixed;z-index:45;top:var(--topo-menu,var(--alt-cab,76px));bottom:0;left:0;width:min(18rem,86vw);background:var(--superficie);border-right:1px solid var(--borda);overflow-y:auto;overscroll-behavior:contain;padding:.75rem;transform:translateX(-100%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s}
+.menu-aberto .menu-lateral{transform:none;visibility:visible;box-shadow:var(--sombra-alta);transition:transform .2s ease,visibility 0s}
+.menu-aberto{overflow:hidden}
+#backdrop{position:fixed;left:0;right:0;bottom:0;top:var(--topo-menu,var(--alt-cab,76px));background:rgba(7,20,35,.5);z-index:40;display:none}
+.menu-aberto #backdrop{display:block}
+#menu:focus{outline:none}
+.menu-grupo+.menu-grupo{margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--borda)}
+.menu-titulo{display:flex;align-items:center;gap:.5rem;margin:0 0 .35rem;padding:0 .75rem;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--suave)}
+.menu-titulo .ico{width:14px;height:14px}
+.menu-grupo.restrito{background:var(--tinta-clara);border-radius:var(--raio);padding:.75rem .5rem;border-top:0}
+.menu-grupo.restrito+.menu-grupo{border-top:0;padding-top:0}
+#menu a{display:flex;align-items:center;gap:.8rem;min-height:44px;padding:.5rem .75rem;border-radius:var(--raio-p);color:var(--tinta);text-decoration:none;font-weight:500}
+#menu a:hover{background:var(--tinta-clara)}
+.menu-grupo.restrito a:hover{background:var(--superficie)}
+#menu a[aria-current]{background:var(--primaria);color:#fff;font-weight:600}
+#menu .rot{min-width:0}
+
+@media(min-width:960px){
+  .app{display:grid;grid-template-columns:var(--larg-menu) minmax(0,1fr);transition:grid-template-columns .2s ease}
+  .app.recolhida{grid-template-columns:var(--larg-menu-r) minmax(0,1fr)}
+  .menu-lateral{position:sticky;top:var(--alt-cab,76px);bottom:auto;z-index:5;align-self:start;width:auto;height:calc(100vh - var(--alt-cab,76px));height:calc(100dvh - var(--alt-cab,76px));transform:none;visibility:visible;box-shadow:none;transition:none}
+  #backdrop{display:none!important}
+  /* Recolhido: só os ícones; o texto continua disponível para leitores de tela */
+  .app.recolhida .menu-lateral{padding:.75rem .5rem}
+  .app.recolhida .rot,.app.recolhida .menu-titulo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0;border:0}
+  .app.recolhida #menu a{justify-content:center;padding:.5rem}
+  .app.recolhida .menu-grupo.restrito{padding:.5rem .25rem}
+}
+@media(max-width:639px){.marca small{display:none}}
+@media(max-width:479px){
+  .brasao{height:40px}
+  .marca strong{font-size:1rem}
+  #acesso-publico{padding:0;width:44px;min-width:44px}
+  #acesso-publico .rot{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+
+/* Alto contraste */
+.alto{--primaria:#000;--primaria-escura:#000;--acento:#FF0;--link:#FF0;--tinta:#fff;--suave:#fff;--fundo:#000;--superficie:#000;--borda:#fff;--tinta-clara:#000;--ok:#7CFC00;--pend:#FFD700;--rev:#7FDBFF;--sombra:none;--sombra-alta:none}
+.alto .hero,.alto .login-lado,.alto .acess{background:#000;border:1px solid #fff}
+.alto input,.alto select,.alto textarea{border-color:#fff;background:#000;color:#fff}
+.alto .acao-destaque{background:#000;border:1px solid #fff}.alto .acao-destaque .btn{background:#FF0;color:#000;border-color:#FF0}
+.prod-grade{display:grid;gap:1rem}
+@media(min-width:768px){.prod-grade{grid-template-columns:repeat(2,1fr)}}
+.prod{display:flex;gap:.9rem;align-items:flex-start;height:100%}
+.prod-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--tinta-clara);color:var(--primaria);flex:none}
+.prod-ico .ico{width:26px;height:26px}
+.prod-ico.grande{width:64px;height:64px;border-radius:16px}.prod-ico.grande .ico{width:34px;height:34px}
+.prod h3{margin:.1rem 0 .3rem;font-size:1.05rem;line-height:1.3}
+.prod p{margin:0}
+.prod-topo{display:flex;gap:1rem;align-items:center}.prod-topo h1{margin:.1rem 0 0}
+.tem-prod{display:inline-flex;align-items:center;gap:.35rem;font-size:.85rem;font-weight:600;color:var(--primaria);margin:0}
+.tem-prod svg{width:16px;height:16px;flex:none}
+.abas-result{display:inline-flex;flex-wrap:wrap;border:1px solid var(--borda);border-radius:999px;padding:.25rem;background:var(--superficie);gap:.25rem;margin:0 0 1rem}
+.abas-result button{border:0;background:none;border-radius:999px;min-height:40px;padding:.4rem 1rem;font:inherit;font-weight:600;color:var(--tinta);cursor:pointer}
+.abas-result button[aria-pressed="true"]{background:var(--primaria);color:#fff}
+.abas-result .qtd{margin-left:.35rem}
+.prod-acao{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:1rem 0 .5rem}
+.prod-acao .btn .ico,.aviso-seg .ico{width:20px;height:20px}
+.aviso-seg{display:flex;gap:.6rem;align-items:flex-start;background:#EEF7F1;border:1px solid #B9DCC6;border-radius:var(--raio-p);padding:.75rem 1rem;font-size:.92rem;margin:.75rem 0}
+.aviso-seg .ico{color:var(--ok);margin-top:.1rem}
+.aviso-seg code{word-break:break-all}
+.prod-cad{border:1px solid var(--borda);border-radius:var(--raio);padding:1rem;margin:0 0 1rem;background:var(--fundo)}
+.prod-cad-cab{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.5rem}
+.prods-trab{margin-top:2rem}
+.passos{padding-left:1.25rem}.passos li{margin:.35rem 0}
+.prod-fig{margin:0}.prod-fig figcaption{margin-top:.5rem}
+.alto .prod-ico{background:#000;color:#fff;border:1px solid #fff}.alto .abas-result button[aria-pressed="true"]{background:#FF0;color:#000}
+.alto .aviso-seg,.alto .prod-cad,.alto .abas-result{background:#000;border-color:#fff;color:#fff}.alto .tem-prod{color:#FF0}
+.alto .btn{color:#000;background:#FF0;border-color:#FF0}.alto .btn.sec,.alto .btn.contorno-claro{background:#000;color:#FF0}
+.alto .tag,.alto .numeros li{border:1px solid #fff;color:#fff}
+.alto #menu a[aria-current]{background:#FF0;color:#000}
+.alto .menu-lateral,.alto .popover{background:#000;border-color:#fff}.alto .popover::before{background:#000;border-color:#fff}
+.alto .menu-grupo.restrito{background:#000;border:1px solid #fff}
+.alto #menu a{color:#fff}.alto #menu a:hover{background:#000;outline:1px solid #FF0}.alto #menu a[aria-current]{background:#FF0;color:#000}
+.alto .bt-icone{background:#000;color:#fff;border-color:#fff}.alto .bt-usuario,.alto .avatar{background:#FF0;color:#000;border-color:#FF0}
+.alto header.top{border-bottom:1px solid #fff}
+.alto .acess h2,.alto .erro,.alto .erros h2{color:#FF0}
+.alto .erros,.alto [aria-invalid=true]{background:#000}
+.alto dialog{border:2px solid #fff}.alto a.tag:hover,.alto .semelhantes a:hover{background:#000;color:#FF0}
+.alto .switch .trilho{background:#444;border:1px solid #fff}.alto .switch[aria-checked=true] .trilho{background:#7CFC00}
+.alto .rf,.alto .aviso,.alto tr[aria-current] td,.alto tr[aria-current] th{background:#000;border:1px solid #fff}
+
+/* Responsivo (mobile first) */
+@media(min-width:640px){.numeros{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:768px){
+  .grade{grid-template-columns:repeat(2,1fr)}
+  .cols{grid-template-columns:18rem 1fr;align-items:start}
+  .duo{grid-template-columns:1fr 1fr;align-items:start}
+  .trabalho-grid{grid-template-columns:1fr 20rem;align-items:start}
+  .linha{grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:0 1rem}
+  .login-wrap{grid-template-columns:1fr 1fr}
+  .rodape-grid{grid-template-columns:2fr 1fr 1fr}
+  .hero{padding:3.5rem 0 2.5rem}
+}
+@media(max-width:767px){
+  .rodape-form{justify-content:stretch}.rodape-form .btn{flex:1}
+}
+@media(min-width:1100px){.grade.g4{grid-template-columns:repeat(4,1fr)}.grade.g3{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<p id="auth-status" class="sr" role="status"></p>
+<div id="barra"><div class="wrap">
+<ul aria-label="Atalhos de navegação">
+<li><a href="#conteudo" accesskey="1">Ir para o conteúdo [1]</a></li>
+<li><a href="#menu" accesskey="2">Ir para o menu [2]</a></li>
+<li><a href="#q" accesskey="3">Ir para a busca [3]</a></li>
+<li><a href="#rodape" accesskey="4">Ir para o rodapé [4]</a></li>
+</ul>
+<ul aria-label="Recursos de acessibilidade">
+<li><a href="#/acessibilidade">Acessibilidade</a></li>
+<li><button type="button" id="bt-contraste" aria-pressed="false">Alto contraste</button></li>
+<li><button type="button" data-fonte="1" aria-label="Aumentar fonte">A+</button></li>
+<li><button type="button" data-fonte="-1" aria-label="Diminuir fonte">A−</button></li>
+<li><button type="button" data-fonte="0" aria-label="Tamanho normal da fonte">A</button></li>
+</ul>
+</div></div>
+
+<header class="top"><div class="wrap">
+<div class="cab-esq">
+<button type="button" id="bt-menu" class="bt-icone" aria-controls="lateral" aria-expanded="true" aria-label="Recolher menu lateral"><span data-ico="menu"></span></button>
+<a class="marca" href="#/inicio"><img class="brasao" src="data:image/jpeg;base64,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" alt="Brasão da Universidade Federal do Pará" width="35" height="48"><span><strong>Produção PPGGRD</strong><small>Programa de Gestão de Riscos e Desastres Naturais na Amazônia</small></span></a>
+</div>
+<div class="acesso">
+<a id="acesso-publico" class="btn sec" href="#/login"><span data-ico="lock"></span><span class="rot">Área restrita</span></a>
+<div id="acesso-usuario" class="usuario-wrap" hidden>
+<button type="button" id="bt-usuario" class="bt-icone bt-usuario" aria-expanded="false" aria-controls="painel-usuario" aria-label="Conta de Secretaria PPGGRD"><span data-ico="user"></span></button>
+<div id="painel-usuario" class="popover" role="group" aria-label="Informações da conta" hidden>
+<div class="pop-cab"><span class="avatar" aria-hidden="true">SP</span><div><strong>Secretaria PPGGRD</strong><span class="meta">secretaria@ppggrd.example</span></div></div>
+<dl class="pop-dados"><dt>Perfil</dt><dd>Secretaria do programa</dd><dt>Programa</dt><dd>PPGGRD/UFPA</dd><dt>Permissões</dt><dd>Cadastrar, publicar e ocultar trabalhos</dd></dl>
+<div class="pop-acoes"><a class="btn sec" href="#/painel">Meu painel</a><button type="button" id="bt-sair" class="btn"><span data-ico="sair"></span>Sair</button></div>
+</div>
+</div>
+</div>
+</div></header>
+
+<div class="app" id="app">
+<div id="lateral" class="menu-lateral"><nav id="menu" aria-label="Menu principal" tabindex="-1"></nav></div>
+<div class="conteudo-col">
+<div id="busca-global" class="faixa"><div class="wrap">
+<form id="busca" class="busca" role="search" aria-label="Buscar trabalhos" action="#/resultados">
+<label for="q">Buscar na produção do PPGGRD</label>
+<input id="q" type="search" value="inundação" placeholder="Título, autoria, palavra-chave ou município">
+<button class="btn">Buscar</button>
+<a class="btn sec" href="#/busca-avancada">Busca avançada</a>
+</form>
+</div></div>
+
+<main id="conteudo" tabindex="-1">
+
+<section class="tela" id="t-inicio" data-titulo="Início" data-classe="inicio">
+<div class="hero"><div class="wrap">
+<p class="sobre">PPGGRD · UFPA</p>
+<h1>Pesquisa sobre riscos e desastres na Amazônia, ao alcance de todos</h1>
+<p class="lead">Dissertações, artigos e produtos técnicos do Programa de Pós-Graduação em Gestão de Riscos e Desastres Naturais na Amazônia, explicados em linguagem acessível.</p>
+<form class="busca" role="search" aria-label="Buscar trabalhos (destaque)" action="#/resultados">
+<label for="q-hero">O que você procura?</label>
+<input id="q-hero" type="search" placeholder="Ex.: inundação, Abaetetuba, percepção de risco">
+<button class="btn">Buscar</button>
+</form>
+<p class="atalhos-busca">Buscas frequentes: <a href="#/resultados">inundação</a> <a href="#/resultados">terras caídas</a> <a href="#/resultados">estiagem</a> <a href="#/resultados">Defesa Civil</a></p>
+<ul class="numeros lista-limpa" aria-label="O programa em números (dados ilustrativos)">
+<li><strong>142</strong>trabalhos publicados</li>
+<li><strong>96</strong>dissertações</li>
+<li><strong>38</strong>municípios estudados</li>
+<li><strong>2016</strong>início do mestrado</li>
+</ul>
+</div></div>
+<div class="wrap">
+<div class="cab-secao"><h2>Explore por temática</h2><a href="#/tematicas">Ver todas as temáticas</a></div>
+<ul class="grade g4 lista-limpa" data-temas></ul>
+<div class="cab-secao"><h2>Trabalhos recentes</h2><a href="#/resultados">Ver todos os trabalhos</a></div>
+<ul class="grade g3 lista-limpa" data-lista="3"></ul>
+<div class="cab-secao"><h2>Onde pesquisamos</h2></div>
+<div class="duo">
+<div class="card mapa-card mapa-slot"></div>
+<div class="card">
+<p class="sobre">Territórios</p>
+<h3>Do Baixo Tocantins ao Baixo Amazonas</h3>
+<p>Os trabalhos do programa estudam municípios de todo o Pará, com destaque para áreas ribeirinhas sujeitas a cheias e erosão.</p>
+<a class="btn sec" href="#/tematicas">Ver lista de territórios</a>
+</div>
+</div>
+</div>
+</section>
+
+<div class="wrap">
+
+<section class="tela" id="t-resultados" data-titulo="Resultados da busca">
+<h1>Resultados da busca</h1>
+<div class="chips-ativos" aria-label="Filtros aplicados">
+<span class="meta">Filtros:</span>
+<span class="tag">Termo: inundação <button type="button" class="x" aria-label="Remover termo inundação">×</button></span>
+<span class="tag">2023–2025 <button type="button" class="x" aria-label="Remover filtro de período">×</button></span>
+</div>
+<div class="cols">
+<aside aria-label="Filtros" class="painel">
+<details open><summary>Filtrar resultados</summary>
+<form action="#/resultados">
+<fieldset class="chk"><legend>Ano</legend>
+<label><input type="checkbox"> 2025 <span class="qtd">2</span></label><label><input type="checkbox"> 2024 <span class="qtd">2</span></label><label><input type="checkbox"> 2023 <span class="qtd">2</span></label></fieldset>
+<fieldset class="chk"><legend>Tipo de produção</legend>
+<label><input type="checkbox"> Dissertação <span class="qtd">2</span></label><label><input type="checkbox"> Artigo <span class="qtd">2</span></label><label><input type="checkbox"> Produto técnico <span class="qtd">2</span></label></fieldset>
+<fieldset class="chk"><legend>Temática</legend>
+<label><input type="checkbox"> Inundações e cheias <span class="qtd">2</span></label><label><input type="checkbox"> Erosão e terras caídas <span class="qtd">1</span></label><label><input type="checkbox"> Secas e estiagens <span class="qtd">1</span></label><label><input type="checkbox"> Vulnerabilidade e percepção de risco <span class="qtd">2</span></label></fieldset>
+<fieldset class="chk"><legend>Linha de pesquisa</legend>
+<label><input type="checkbox"> Ameaças Naturais no Ambiente Amazônico <span class="qtd">3</span></label><label><input type="checkbox"> Vulnerabilidade de Populações em Áreas de Risco <span class="qtd">3</span></label></fieldset>
+<fieldset class="chk" id="f-prod"><legend>Produto anexado</legend></fieldset>
+<fieldset><legend>Mais filtros</legend>
+<label for="f-ori">Orientação</label>
+<select id="f-ori"><option>Todas</option><option>Prof.ª Dr.ª Orientadora Fictícia A</option><option>Prof. Dr. Orientador Fictício B</option><option>Prof.ª Dr.ª Orientadora Fictícia C</option></select>
+<label for="f-loc">Local de estudo</label>
+<select id="f-loc" class="sel-loc" data-todas></select>
+</fieldset>
+<div class="acoes"><button class="btn">Aplicar filtros</button> <button class="btn sec" type="reset">Limpar</button></div>
+</form></details>
+</aside>
+<div>
+<div class="barra-result">
+<p role="status" id="res-status" style="margin:0"><strong>6 trabalhos</strong> encontrados para “inundação” · <a href="#/busca-avancada">Refinar na busca avançada</a></p>
+<p style="margin:0"><label for="ord">Ordenar por</label><select id="ord" style="width:auto"><option>Mais recentes</option><option>Relevância</option><option>Título (A–Z)</option></select></p>
+</div>
+<div class="abas-result" role="group" aria-label="Mostrar nos resultados"><button type="button" data-aba="trab" aria-pressed="true">Trabalhos<span class="qtd">6</span></button><button type="button" data-aba="prod" aria-pressed="false">Produtos<span class="qtd" id="qtd-prods"></span></button></div>
+<h2 class="sr">Lista de resultados</h2>
+<ol class="grade lista-limpa" data-lista="6" id="lista-trab"></ol>
+<ol class="prod-grade lista-limpa" id="lista-prods" hidden></ol>
+<nav aria-label="Paginação" class="paginacao"><a href="#/resultados" aria-current="page">1</a><a href="#/resultados" aria-label="Página 2">2</a><a href="#/resultados">Próxima</a></nav>
+</div>
+</div>
+</section>
+
+<section class="tela" id="t-busca-avancada" data-titulo="Busca avançada">
+<p class="sobre">Pesquisa</p>
+<h1>Busca avançada</h1>
+<p class="meta">Combine campos com os operadores E, OU e NÃO e limite por período, tipo de produção, temática, linha de pesquisa e tipo de produto. Também é possível buscar só os produtos.</p>
+<form action="#/resultados" id="f-busca-av">
+<div class="form-card"><fieldset class="chk"><legend>Buscar em</legend>
+<label><input type="radio" name="ba-em" value="tudo" checked> Trabalhos e produtos</label>
+<label><input type="radio" name="ba-em" value="trab"> Somente trabalhos</label>
+<label><input type="radio" name="ba-em" value="prod"> Somente produtos: sistemas, aplicativos, programas, PDFs e outros arquivos</label>
+</fieldset></div>
+<div class="form-card"><fieldset><legend>Termos de busca</legend>
+<div class="linha">
+<div><label for="c1">Campo 1</label><select id="c1"><option>Todos os campos</option><option>Título</option><option>Autoria</option><option>Orientação</option><option>Palavras-chave</option><option>Resumo</option><option>Local de estudo</option><option>Produto (nome e descrição)</option></select></div>
+<div><label for="t1">Termo 1</label><input id="t1" value="inundação"></div>
+</div>
+<div id="termos">
+<div class="linha termo-linha" data-n="2">
+<div><label for="op2">Operador 2</label><select id="op2"><option>E</option><option>OU</option><option>NÃO</option></select></div>
+<div><label for="c2">Campo 2</label><select id="c2"><option>Palavras-chave</option><option>Todos os campos</option><option>Título</option><option>Autoria</option><option>Orientação</option><option>Resumo</option><option>Local de estudo</option><option>Produto (nome e descrição)</option></select></div>
+<div><label for="t2">Termo 2</label><input id="t2" value="ribeirinhos"></div>
+</div>
+</div>
+<div class="acoes"><button type="button" class="btn sec" id="add-campo">+ Adicionar campo</button></div>
+<p class="sr" role="status" id="termos-status"></p>
+</fieldset></div>
+<div class="form-card"><fieldset><legend>Limitar resultados</legend>
+<div class="linha">
+<div><label for="de">De (ano)</label><input id="de" inputmode="numeric" value="2016"></div>
+<div><label for="ate">Até (ano)</label><input id="ate" inputmode="numeric" value="2026"></div>
+</div>
+<fieldset class="chk"><legend>Tipo de produção</legend>
+<label><input type="checkbox" checked> Dissertação</label><label><input type="checkbox" checked> Artigo</label><label><input type="checkbox" checked> Produto técnico/tecnológico</label><label><input type="checkbox"> Capítulo de livro</label><label><input type="checkbox"> Trabalho em evento</label></fieldset>
+<div class="linha">
+<div><label for="ba-tema">Temática</label><select id="ba-tema" class="sel-tema" data-todas></select></div>
+<div><label for="ba-linha">Linha de pesquisa</label><select id="ba-linha" class="sel-linha" data-todas></select></div>
+<div><label for="ba-loc">Local de estudo</label><select id="ba-loc" class="sel-loc" data-todas></select></div>
+</div>
+<div class="linha">
+<div><label for="ba-tprod">Tipo de produto</label><select id="ba-tprod" class="sel-tprod" data-todas></select></div>
+<div class="chk" style="align-self:end"><label><input type="checkbox" id="ba-comprod"> Só trabalhos com produto anexado</label></div>
+</div>
+</fieldset></div>
+<div class="rodape-form"><button class="btn sec" type="reset">Limpar</button><button class="btn">Buscar</button></div>
+</form>
+</section>
+
+<section class="tela" id="t-trabalho" data-titulo="Percepção de risco de inundação em Abaetetuba">
+<nav aria-label="Você está aqui"><p class="trilha"><a href="#/inicio">Início</a> › <a href="#/resultados">Resultados</a> › Trabalho</p></nav>
+<div class="cab-trabalho">
+<p class="tipo">Dissertação · 2025</p>
+<h1>Percepção de risco de inundação em comunidades ribeirinhas de Abaetetuba (PA)</h1>
+<p class="meta">Helena Exemplo Moraes · Orientação: Prof.ª Dr.ª Orientadora Fictícia A · Coorientação: Prof. Dr. Coorientador Fictício D</p>
+<p><a class="tag" href="#/resultados">Inundações e cheias</a><a class="tag" href="#/resultados">Abaetetuba (PA)</a></p>
+<div class="acoes"><a class="btn" href="#/trabalho">Acessar texto completo<span class="sr"> no Repositório Institucional da UFPA</span> (PDF, 3,2 MB)</a><a class="btn sec" href="#h-prods">Ver produtos (<span id="qtd-prods-trab">2</span>)</a><a class="btn sec" href="#citar">Como citar</a></div>
+<div class="compartilhar" aria-labelledby="h-comp"><span id="h-comp" class="meta">Compartilhar:</span>
+<a class="btn sec" href="https://wa.me/?text=Percep%C3%A7%C3%A3o%20de%20risco%20de%20inunda%C3%A7%C3%A3o%20em%20Abaetetuba%20%E2%80%93%20PPGGRD%2FUFPA" target="_blank" rel="noopener">WhatsApp<span class="sr"> (abre em nova janela)</span></a>
+<button class="btn sec" type="button" id="bt-partilhar">Instagram e outros apps</button>
+<button class="btn sec" type="button" id="bt-link">Copiar link</button>
+<span role="status" id="partilha-status" class="meta"></span></div>
+<p class="fonte"><span aria-hidden="true">ⓘ</span><span><strong>Fonte:</strong> PPGGRD/UFPA – Instituto de Geociências. Texto completo no Repositório Institucional da UFPA (RIUFPA). Cadastrado em 12/03/2025 · atualizado em 02/06/2025.</span></p>
+</div>
+<div class="trabalho-grid">
+<div>
+<section class="acess" aria-labelledby="h-acess">
+<h2 id="h-acess">Em linguagem acessível</h2>
+<dl>
+<dt>Qual problema foi investigado?</dt><dd>Todos os anos, a cheia dos rios invade casas de famílias ribeirinhas. A pesquisa quis entender como essas famílias percebem o perigo e se preparam.</dd>
+<dt>Objetivos</dt><dd>Identificar como os moradores reconhecem os sinais da cheia e quais medidas de proteção já usam.</dd>
+<dt>Onde?</dt><dd>Ilhas de Abaetetuba, no Baixo Tocantins (PA). <a href="#/tematicas">Ver no mapa</a></dd>
+<dt>Principais resultados</dt><dd>A maioria das famílias reconhece a subida do rio observando a maré, mas poucas recebem alertas oficiais. O rádio comunitário foi o canal de informação mais confiável.</dd>
+<dt>Por que isso importa?</dt><dd>Os resultados ajudam a Defesa Civil a planejar alertas que cheguem de fato às ilhas.</dd>
+</dl>
+</section>
+<section class="prods-trab" aria-labelledby="h-prods"><h2 id="h-prods">Produtos deste trabalho</h2><p class="meta">Resultados práticos da pesquisa que você pode usar, abrir ou baixar.</p><ul class="prod-grade lista-limpa" id="prods-trab"></ul></section>
+<h2>Resumo</h2>
+<p>Esta dissertação analisa a percepção de risco de inundação em comunidades ribeirinhas insulares do município de Abaetetuba (PA), com base em entrevistas semiestruturadas e mapeamento participativo. Os resultados indicam conhecimento tradicional consolidado sobre o regime de marés e baixa cobertura dos sistemas oficiais de alerta, o que sugere a integração entre saberes locais e protocolos de Defesa Civil. (Texto fictício.)</p>
+<h2 id="citar">Como citar (ABNT NBR 6023)</h2>
+<p id="ref" class="citacao">MORAES, Helena Exemplo. <i>Percepção de risco de inundação em comunidades ribeirinhas de Abaetetuba (PA)</i>. 2025. Dissertação (Mestrado Profissional em Gestão de Riscos e Desastres Naturais na Amazônia) – Instituto de Geociências, Universidade Federal do Pará, Belém, 2025.</p>
+<button class="btn sec" type="button" data-copiar="ref">Copiar referência</button> <span role="status" id="copiado"></span>
+</div>
+<aside class="card ficha" aria-labelledby="h-ficha">
+<h2 id="h-ficha" style="margin-top:0">Ficha do trabalho</h2>
+<dl>
+<dt>Autoria</dt><dd>Helena Exemplo Moraes</dd>
+<dt>Orientação</dt><dd>Prof.ª Dr.ª Orientadora Fictícia A</dd>
+<dt>Coorientação</dt><dd>Prof. Dr. Coorientador Fictício D</dd>
+<dt>Ano de defesa</dt><dd>2025</dd>
+<dt>Tipo de produção</dt><dd>Dissertação</dd>
+<dt>Linha de pesquisa</dt><dd>Vulnerabilidade de Populações em Áreas de Risco</dd>
+<dt>Temática</dt><dd><a class="tag" href="#/resultados">Inundações e cheias</a><a class="tag" href="#/resultados">Alerta e monitoramento</a></dd>
+<dt>Palavras-chave</dt><dd><a class="tag" href="#/resultados">percepção de risco</a><a class="tag" href="#/resultados">inundação</a><a class="tag" href="#/resultados">ribeirinhos</a><a class="tag" href="#/resultados">Baixo Tocantins</a></dd>
+<dt>Local ou área de estudo</dt><dd><a class="tag" href="#/resultados">Abaetetuba (PA)</a><br><span class="meta">Ilhas do município · aprox. 1°43′ S, 48°53′ O</span></dd>
+</dl>
+<h3 style="margin-top:1.25rem">Área de estudo</h3>
+<div class="mapa-slot" data-destaque="Abaetetuba"></div>
+<h3 style="margin-top:1.25rem">Explorar trabalhos semelhantes</h3>
+<nav class="semelhantes" aria-label="Trabalhos com a mesma classificação">
+<a href="#/resultados">Mesma temática: Inundações e cheias <span class="qtd">34 trabalhos</span></a>
+<a href="#/resultados">Mesmo local: Abaetetuba (PA) <span class="qtd">14 trabalhos</span></a>
+<a href="#/resultados">Mesma orientação <span class="qtd">9 trabalhos</span></a>
+</nav>
+</aside>
+</div>
+<div class="cab-secao"><h2>Trabalhos relacionados</h2><a href="#/resultados">Ver mais na mesma temática</a></div>
+<ul class="grade g3 lista-limpa" data-lista="3"></ul>
+</section>
+
+<section class="tela" id="t-produto" data-titulo="Produto">
+<nav aria-label="Você está aqui"><p class="trilha"><a href="#/inicio">Início</a> › <a href="#/resultados">Resultados</a> › Produto</p></nav>
+<div class="cab-trabalho">
+<div class="prod-topo"><span class="prod-ico grande" id="pr-ico" aria-hidden="true"></span><div><p class="tipo" id="pr-tipo"></p><h1 id="pr-nome">Produto</h1></div></div>
+<p class="meta" id="pr-origem"></p>
+<div class="prod-acao" id="pr-acoes"></div>
+<div id="pr-seg"></div>
+<div class="compartilhar"><span class="meta">Compartilhar:</span><a class="btn sec" id="pr-wa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp<span class="sr"> (abre em nova janela)</span></a><button class="btn sec" type="button" id="pr-link">Copiar link</button><span role="status" id="pr-partilha" class="meta"></span></div>
+</div>
+<div class="trabalho-grid">
+<div>
+<section class="acess" aria-labelledby="h-pr-serve"><h2 id="h-pr-serve">Para que serve</h2><p id="pr-desc" style="margin:0"></p></section>
+<h2>Como usar</h2>
+<ol class="passos" id="pr-inst"></ol>
+<h2>Imagens</h2>
+<figure class="prod-fig" id="pr-fig"></figure>
+<h2 id="citar-prod">Como citar</h2>
+<p id="pr-ref" class="citacao"></p>
+<button class="btn sec" type="button" id="pr-copiar">Copiar referência</button> <span role="status" id="pr-copiado"></span>
+</div>
+<aside class="card ficha" aria-labelledby="h-pr-ficha">
+<h2 id="h-pr-ficha" style="margin-top:0">Ficha do produto</h2>
+<dl id="pr-ficha"></dl>
+<h3 style="margin-top:1.25rem">Outros produtos do catálogo</h3>
+<nav class="semelhantes" aria-label="Outros produtos" id="pr-outros"></nav>
+</aside>
+</div>
+</section>
+
+<section class="tela" id="t-tematicas" data-titulo="Temáticas e mapa">
+<p class="sobre">Explorar</p>
+<h1>Temáticas e territórios</h1>
+<p class="meta">As temáticas reúnem os tipos de desastre e os eixos de gestão de riscos estudados pelo programa.</p>
+<div class="cab-secao"><h2>Temáticas</h2><span class="meta">Clique em uma temática para ver os trabalhos</span></div>
+<ul class="grade g4 lista-limpa" data-temas></ul>
+<div class="cab-secao"><h2>Mapa dos locais estudados</h2></div>
+<p class="meta">Selecione um município no mapa ou na tabela para ver os trabalhos daquele local. O tamanho do ponto indica a quantidade de trabalhos.</p>
+<div class="duo">
+<div class="card mapa-card mapa-slot" data-interativo></div>
+<section class="card local-painel" aria-labelledby="local-titulo" aria-live="polite" id="local-painel"></section>
+</div>
+<div class="tabela" role="region" aria-label="Tabela de locais estudados" tabindex="0" style="margin-top:1.25rem">
+<table><caption>Locais estudados (lista equivalente ao mapa)</caption>
+<thead><tr><th scope="col">Município</th><th scope="col">Trabalhos</th><th scope="col">Tema mais frequente</th><th scope="col">Ação</th></tr></thead>
+<tbody id="tb-locais"></tbody></table>
+</div>
+<p class="aviso"><span aria-hidden="true">ⓘ</span><span>Só aparecem no mapa os trabalhos com coordenadas cadastradas. Trabalhos sem coordenadas continuam disponíveis na busca.</span></p>
+</section>
+
+<section class="tela" id="t-acessibilidade" data-titulo="Acessibilidade">
+<p class="sobre">Ajuda</p>
+<h1>Acessibilidade</h1>
+<p>Este site segue o Modelo de Acessibilidade em Governo Eletrônico (eMAG 3.1) e busca conformidade com a WCAG 2.2, nível AA.</p>
+<div class="duo">
+<div class="tabela"><table style="min-width:0"><caption>Teclas de atalho</caption><thead><tr><th scope="col">Atalho</th><th scope="col">Destino</th></tr></thead>
+<tbody><tr><td>Alt + 1</td><td>Conteúdo principal</td></tr><tr><td>Alt + 2</td><td>Menu principal</td></tr><tr><td>Alt + 3</td><td>Campo de busca</td></tr><tr><td>Alt + 4</td><td>Rodapé</td></tr></tbody></table></div>
+<div class="card"><h2 style="margin-top:0">Contraste e tamanho do texto</h2><p>Use “Alto contraste” na barra superior. Para ampliar o texto, use A+ e A− ou os comandos do navegador (Ctrl + / Ctrl −). No Firefox, os atalhos usam Alt + Shift + número.</p></div>
+</div>
+</section>
+
+<section class="tela" id="t-login" data-titulo="Entrar na área restrita">
+<div class="login-wrap">
+<div class="card" style="padding:2rem">
+<p class="sobre">Área restrita</p>
+<h1>Entrar</h1>
+<p class="meta">Acesso para coordenação, secretaria e docentes que cadastram e classificam trabalhos.</p>
+<form id="f-login" novalidate>
+<label for="em">E-mail institucional</label>
+<input id="em" type="email" autocomplete="username" required>
+<label for="se">Senha</label>
+<input id="se" type="password" autocomplete="current-password" required>
+<div class="chk"><label><input type="checkbox" id="ver"> Mostrar senha</label></div>
+<p class="ajuda">Protótipo: clique em Entrar, com qualquer valor, para simular o acesso. Depois de entrar, o botão “Área restrita” dá lugar ao ícone da conta.</p>
+<div class="acoes"><button class="btn" style="flex:1">Entrar</button></div>
+<p><a href="#/login">Esqueci minha senha</a></p>
+</form>
+</div>
+<div class="login-lado">
+<h2>Mantenha o catálogo do programa atualizado</h2>
+<ul>
+<li>Cadastre dissertações, artigos e produtos técnicos.</li>
+<li>Classifique por temática, linha de pesquisa e território.</li>
+<li>Escreva o resumo em linguagem acessível.</li>
+</ul>
+<p style="color:#E3ECF5;font-size:.9rem">Gerenciadores de senha e o recurso de colar são permitidos. Não há CAPTCHA de reconhecimento de caracteres.</p>
+</div>
+</div>
+</section>
+
+<section class="tela" id="t-painel" data-area="restrita" data-titulo="Painel">
+<div class="admin"><div>
+<p class="sobre">Área restrita</p>
+<h1>Painel</h1>
+<p class="aviso-ok" id="painel-aviso" role="status" hidden></p>
+<div class="acao-destaque">
+<div><h2>Novo trabalho</h2><p>Cadastre uma dissertação, artigo ou produto técnico. Ele é publicado no catálogo assim que for salvo.</p></div>
+<a class="btn" href="#/cadastro"><span data-ico="mais"></span>Cadastrar trabalho</a>
+</div>
+<ul class="grade g3 lista-limpa">
+<li class="card kpi"><strong>142</strong><span>trabalhos publicados</span></li>
+<li class="card kpi"><strong>3</strong><span>ocultos no catálogo público</span></li>
+<li class="card kpi alerta"><strong>4</strong><span>sem coordenadas geográficas</span></li>
+</ul>
+<div class="cab-secao"><h2 id="h-trabalhos">Trabalhos cadastrados</h2></div>
+<div class="painel" style="margin-bottom:1rem">
+<form class="linha" role="search" aria-label="Filtrar trabalhos cadastrados" action="#/painel">
+<div><label for="g-q">Buscar por título ou autoria</label><input id="g-q" type="search"></div>
+<div><label for="g-vis">No catálogo público</label><select id="g-vis"><option>Todos</option><option>Visíveis</option><option>Ocultos</option></select></div>
+</form>
+</div>
+<div class="tabela" role="region" aria-label="Tabela de trabalhos cadastrados" tabindex="0">
+<table><caption class="sr">Trabalhos cadastrados: 6 de 142</caption>
+<thead><tr><th scope="col">Título</th><th scope="col">Tipo</th><th scope="col">Ano</th><th scope="col">Catálogo público</th><th scope="col">Ações</th></tr></thead>
+<tbody id="tb-gestao"></tbody></table>
+</div>
+<p role="status" id="gestao-status" class="meta" style="margin-top:.75rem"></p>
+<dialog id="dlg-excluir" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
+<h2 id="dlg-titulo">Excluir trabalho?</h2>
+<p id="dlg-texto">O trabalho <strong id="dlg-nome"></strong> será removido do catálogo e da área restrita. Esta ação não pode ser desfeita.</p>
+<p class="meta">Para apenas tirá-lo do site público, use “Ocultar” na coluna Catálogo público.</p>
+<div class="rodape-form"><button type="button" class="btn sec" id="dlg-cancelar">Cancelar</button><button type="button" class="btn btn-perigo" id="dlg-confirmar">Excluir definitivamente</button></div>
+</dialog>
+<div class="cab-secao"><h2>Pendências de dados</h2></div>
+<ul class="card lista-limpa pend-lista">
+<li><a href="#/cadastro">Suscetibilidade a terras caídas na orla de Oriximiná (PA)</a><span class="meta">Sem coordenadas · não aparece no mapa</span></li>
+<li><a href="#/cadastro">Focos de queimadas e internações por doenças respiratórias em Altamira (PA)</a><span class="meta">Sem link do texto completo</span></li>
+</ul>
+<div class="cab-secao"><h2>Outras ações</h2></div>
+<div class="grade g2 lista-limpa">
+<a class="card card-link tela-item" href="#/listas"><strong>Listas de classificação</strong><span class="meta">Tipos, temáticas, linhas e locais</span></a>
+<a class="card card-link tela-item" href="#/inicio"><strong>Ver o site público</strong><span class="meta">Veja o catálogo como o visitante</span></a>
+</div>
+</div></div>
+</section>
+
+<section class="tela" id="t-cadastro" data-area="restrita" data-titulo="Cadastrar trabalho">
+<div class="admin"><div>
+<p class="sobre">Área restrita</p>
+<h1>Cadastrar trabalho</h1>
+<p class="meta">Campos marcados com * são obrigatórios.</p>
+<div class="erros" role="alert" tabindex="-1" id="erros" hidden><h2 id="erros-tit"></h2><ul id="erros-lista"></ul></div>
+<form id="f-cad" action="#/cadastro" novalidate>
+<div class="form-card"><fieldset><legend>1. Identificação</legend>
+<label for="c-tit">Título *</label><input id="c-tit" required value="Suscetibilidade a terras caídas na orla de Oriximiná (PA): mapa para a Defesa Civil">
+<label for="c-aut">Autoria *</label><input id="c-aut" required value="Rafael Modelo Pinheiro" aria-describedby="d-aut"><p id="d-aut" class="ajuda">Mais de um autor: separe com ponto e vírgula.</p>
+<div class="linha">
+<div><label for="c-ori">Orientação *</label><select id="c-ori" required><option>Prof.ª Dr.ª Orientadora Fictícia A</option><option selected>Prof. Dr. Orientador Fictício B</option><option>Prof.ª Dr.ª Orientadora Fictícia C</option></select></div>
+<div><label for="c-coori">Coorientação</label><select id="c-coori"><option>Nenhuma</option><option>Prof. Dr. Coorientador Fictício D</option><option>Prof.ª Dr.ª Orientadora Fictícia C</option></select></div>
+</div>
+<div class="linha">
+<div><label for="c-ano">Ano de publicação ou defesa *</label><input id="c-ano" inputmode="numeric" required aria-describedby="e-ano" value="225"><p id="e-ano" class="erro" hidden>Informe um ano entre 2016 e 2026.</p></div>
+<div><label for="c-tipo">Tipo de produção *</label><select id="c-tipo" required><option>Dissertação</option><option selected>Produto técnico/tecnológico</option><option>Artigo</option><option>Capítulo de livro</option><option>Trabalho em evento</option></select></div>
+</div>
+<fieldset class="chk"><legend>Linha de pesquisa *</legend>
+<label><input type="radio" name="lin" checked> Ameaças Naturais no Ambiente Amazônico</label>
+<label><input type="radio" name="lin"> Vulnerabilidade de Populações em Áreas de Risco</label></fieldset>
+</fieldset></div>
+<div class="form-card"><fieldset><legend>2. Conteúdo</legend>
+<label for="c-tema">Temática principal *</label><select id="c-tema" class="sel-tema" required></select>
+<fieldset class="chk" id="c-tema2"><legend>Temáticas secundárias</legend></fieldset>
+<p class="ajuda">As opções vêm das <a href="#/listas">listas de classificação</a>.</p>
+<label for="c-pc">Palavras-chave *</label><input id="c-pc" required aria-describedby="d-pc" value="terras caídas; erosão fluvial; Defesa Civil"><p id="d-pc" class="ajuda">Separe com ponto e vírgula. De 3 a 6 termos.</p>
+<div class="linha">
+<div><label for="c-loc">Local de estudo *</label><select id="c-loc" class="sel-loc" required aria-describedby="d-loc"></select><p id="d-loc" class="ajuda">Não encontrou o município? <a href="#/listas">Adicione na lista de locais</a>.</p></div>
+<div><label for="c-lat">Latitude</label><input id="c-lat" inputmode="decimal" value="-1,7656" aria-describedby="d-coord"></div>
+<div><label for="c-lon">Longitude</label><input id="c-lon" inputmode="decimal" value="-55,8661" aria-describedby="d-coord"></div>
+</div>
+<p id="d-coord" class="ajuda">Preenchidas a partir do município escolhido; ajuste se a área de estudo for outra. Sem coordenadas, o trabalho não aparece no mapa. O mapa abaixo é só uma pré-visualização.</p>
+<div class="mapa-slot" id="c-mapa" data-destaque="Oriximiná" style="max-width:480px;margin-top:.75rem"></div>
+<label for="c-res">Resumo *</label><textarea id="c-res" rows="4" required aria-describedby="d-res"></textarea><p id="d-res" class="ajuda">Até 300 palavras.</p>
+<label for="c-link">Link para o texto completo *</label><input id="c-link" type="url" required aria-describedby="e-link" value="repositorio.ufpa.br/handle/exemplo"><p id="e-link" class="erro" hidden>Informe um endereço iniciado por https://</p>
+</fieldset></div>
+<div class="form-card"><fieldset><legend>3. Em linguagem acessível</legend>
+<p class="ajuda">Escreva para o público geral: frases curtas e sem siglas. O “onde” da página pública vem do campo Local de estudo.</p>
+<label for="la1">Qual problema foi investigado?</label><textarea id="la1" rows="2"></textarea>
+<label for="la2">Objetivos</label><textarea id="la2" rows="2"></textarea>
+<label for="la4">Principais resultados</label><textarea id="la4" rows="2"></textarea>
+<label for="la5">Por que isso importa? (relevância)</label><textarea id="la5" rows="2"></textarea>
+</fieldset></div>
+<div class="form-card"><fieldset><legend>4. Produtos do trabalho (opcional)</legend>
+<p class="ajuda" style="margin-top:0">Anexe o resultado prático da pesquisa: um sistema na internet, um aplicativo, um programa para instalar, um PDF ou outro arquivo. Cada produto ganha uma página própria no site e pode ser encontrado na busca avançada.</p>
+<div id="prods-cad"></div>
+<button type="button" class="btn sec" id="add-prod"><span data-ico="clipe"></span>Anexar produto</button>
+<p class="sr" role="status" id="prods-status"></p>
+</fieldset></div>
+<p class="ajuda">Ao cadastrar, o trabalho é publicado no catálogo público. Para tirá-lo do site depois, use “Ocultar” na lista de trabalhos do Painel.</p>
+<div class="rodape-form"><a class="btn sec" href="#/painel">Cancelar</a><button class="btn">Cadastrar e publicar</button></div>
+</form>
+</div></div>
+</section>
+
+<section class="tela" id="t-listas" data-area="restrita" data-titulo="Listas de classificação">
+<div class="admin"><div>
+<p class="sobre">Área restrita</p>
+<h1>Listas de classificação</h1>
+<p class="meta">Estes valores alimentam os filtros, as etiquetas e o formulário de cadastro. Manter as listas aqui garante que todos usem a mesma classificação.</p>
+<div role="tablist" aria-label="Listas" id="abas">
+<button role="tab" id="aba-tipos" aria-controls="pn-tipos" aria-selected="true">Tipos de produção</button>
+<button role="tab" id="aba-temas" aria-controls="pn-temas" aria-selected="false" tabindex="-1">Temáticas</button>
+<button role="tab" id="aba-linhas" aria-controls="pn-linhas" aria-selected="false" tabindex="-1">Linhas de pesquisa</button>
+<button role="tab" id="aba-locais" aria-controls="pn-locais" aria-selected="false" tabindex="-1">Locais de estudo</button>
+<button role="tab" id="aba-prods" aria-controls="pn-prods" aria-selected="false" tabindex="-1">Tipos de produto</button>
+</div>
+<div role="tabpanel" id="pn-tipos" aria-labelledby="aba-tipos" tabindex="0" data-lista-cls="tipos"></div>
+<div role="tabpanel" id="pn-temas" aria-labelledby="aba-temas" tabindex="0" data-lista-cls="temas" hidden></div>
+<div role="tabpanel" id="pn-linhas" aria-labelledby="aba-linhas" tabindex="0" data-lista-cls="linhas" hidden></div>
+<div role="tabpanel" id="pn-locais" aria-labelledby="aba-locais" tabindex="0" data-lista-cls="locais" hidden></div>
+<div role="tabpanel" id="pn-prods" aria-labelledby="aba-prods" tabindex="0" data-lista-cls="prods" hidden></div>
+<p role="status" id="listas-status" class="meta"></p>
+</div></div>
+</section>
+
+<section class="tela" id="t-telas" data-titulo="Mapa do protótipo">
+<p class="sobre">Para os aprovadores</p>
+<h1>Mapa do protótipo</h1>
+<p class="meta">Todas as telas, com os requisitos do documento que cada uma atende. <span class="selo-novo">Novo</span> marca o que foi acrescentado nesta versão.</p>
+<div class="cab-secao"><h2>Área pública</h2></div>
+<ul class="grade g3 lista-limpa" data-telas="publica"></ul>
+<div class="cab-secao"><h2>Área restrita</h2></div>
+<ul class="grade g3 lista-limpa" data-telas="restrita"></ul>
+<p class="aviso"><span aria-hidden="true">ⓘ</span><span>Navegação em todas as telas: cabeçalho fixo, menu lateral recolhível (fixo no computador, gaveta no celular) com mais opções depois do login, e menu da conta no canto superior direito. Requisitos não funcionais presentes em todas as telas: responsividade mobile first (RNF-01), barra de acessibilidade eMAG com atalhos, alto contraste e ajuste de fonte (RNF-03, RNF-04) e vínculo com a página oficial do PPGGRD no rodapé (RNF-09).</span></p>
+</section>
+
+</div></main>
+
+<footer id="rodape" tabindex="-1"><div class="wrap">
+<div class="rodape-grid">
+<div><p><strong>PPGGRD – Programa de Pós-Graduação em Gestão de Riscos e Desastres Naturais na Amazônia</strong></p><p>Instituto de Geociências · Universidade Federal do Pará<br>Campus Guamá · Belém (PA)</p></div>
+<div><p><strong>Navegação</strong></p><ul class="lista-limpa"><li><a href="#/inicio">Início</a></li><li><a href="#/busca-avancada">Busca avançada</a></li><li><a href="#/tematicas">Temáticas e mapa</a></li></ul></div>
+<div><p><strong>Institucional</strong></p><ul class="lista-limpa"><li><a href="https://ppggrd.propesp.ufpa.br/">Página oficial do PPGGRD</a></li><li><a href="https://www.facebook.com/ppggrd/">Facebook do PPGGRD</a></li><li>Instagram do PPGGRD (endereço a definir)</li><li><a href="#/acessibilidade">Acessibilidade</a></li><li><a href="#/login">Área restrita</a></li></ul></div>
+</div>
+<p class="rodape-base">Protótipo para aprovação. Dados fictícios. · <a href="#/telas">Mapa do protótipo</a></p>
+</div></footer>
+</div>
+</div>
+<div id="backdrop" aria-hidden="true"></div>
+
+<script>
+const T=[
+{t:'Percepção de risco de inundação em comunidades ribeirinhas de Abaetetuba (PA)',a:'Helena Exemplo Moraes',o:'Prof.ª Dr.ª Orientadora Fictícia A',y:2025,p:'Dissertação',m:'Inundações e cheias',l:'Abaetetuba (PA)',s:'Publicado'},
+{t:'Suscetibilidade a terras caídas na orla de Oriximiná (PA): mapa para a Defesa Civil',a:'Rafael Modelo Pinheiro',o:'Prof. Dr. Orientador Fictício B',y:2025,p:'Produto técnico',m:'Erosão e terras caídas',l:'Oriximiná (PA)',s:'Oculto'},
+{t:'Protocolo comunitário de alerta de cheias para bairros ribeirinhos de Marabá (PA)',a:'Luana Teste Ferreira',o:'Prof. Dr. Orientador Fictício B',y:2024,p:'Produto técnico',m:'Alerta e monitoramento',l:'Marabá (PA)',s:'Publicado'},
+{t:'Estiagem de 2023 e abastecimento de água em comunidades de várzea de Santarém (PA)',a:'Caio Amostra Lobato',o:'Prof.ª Dr.ª Orientadora Fictícia C',y:2024,p:'Artigo',m:'Secas e estiagens',l:'Santarém (PA)',s:'Publicado'},
+{t:'Vulnerabilidade social no entorno de bacias de rejeito em Barcarena (PA)',a:'Bianca Hipotética Sousa',o:'Prof.ª Dr.ª Orientadora Fictícia A',y:2023,p:'Dissertação',m:'Barragens e riscos tecnológicos',l:'Barcarena (PA)',s:'Publicado'},
+{t:'Focos de queimadas e internações por doenças respiratórias em Altamira (PA)',a:'Diego Fictício Monteiro',o:'Prof.ª Dr.ª Orientadora Fictícia C',y:2023,p:'Artigo',m:'Incêndios florestais e queimadas',l:'Altamira (PA)',s:'Oculto'}];
+T.forEach((t,i)=>{t.id=i;t.v=t.s==='Publicado'});
+// Produtos anexados aos trabalhos (RF-27 a RF-31). k = tipo de produto
+const KPROD={
+ web:{n:'Sistema web',ico:'globo',link:1,plat:1},
+ app:{n:'Aplicativo móvel',ico:'celular',link:1,plat:1},
+ exe:{n:'Programa executável',ico:'monitor',arq:'.exe, .msi, .zip, .dmg ou .AppImage, até 200 MB',plat:1},
+ pdf:{n:'Documento PDF',ico:'doc',arq:'.pdf, até 50 MB'},
+ outro:{n:'Outro arquivo ou link',ico:'clipe',link:1,arq:'qualquer formato, até 200 MB',ou:1}
+};
+const TIPOSPROD=[['Sistema web',0,'web'],['Aplicativo móvel',0,'app'],['Programa executável',0,'exe'],['Documento PDF',0,'pdf'],['Outro arquivo ou link',0,'outro']];
+const PRODUTOS=[
+ {id:'p1',k:'app',n:'Alerta Ribeirinho',trab:0,d:'Aplicativo gratuito que avisa os moradores das ilhas de Abaetetuba quando a maré e a chuva indicam risco de cheia, com dicas do que fazer antes, durante e depois.',link:'https://play.google.com/store/apps/details?id=br.ufpa.ppggrd.exemplo',loja:'Google Play',plat:'Android 8.0 ou superior',ver:'1.2.0',data:'03/2025',lic:'Gratuito, uso livre',inst:['Toque em “Abrir na Google Play”.','Na loja, toque em “Instalar”.','Abra o aplicativo e escolha a sua comunidade para receber os avisos.']},
+ {id:'p2',k:'pdf',n:'Guia da família ribeirinha para a época da cheia',trab:0,d:'Cartilha ilustrada com os sinais de que a cheia está chegando, os contatos da Defesa Civil e uma lista do que preparar em casa.',arq:'guia-cheia-abaetetuba.pdf',tam:'4,8 MB',pag:'24 páginas',ver:'1ª edição',data:'03/2025',lic:'CC BY 4.0 (pode copiar e distribuir citando a fonte)',inst:['Clique em “Ver PDF” para ler no navegador.','Ou clique em “Baixar PDF” para guardar no computador ou no celular.','Se quiser, imprima e distribua na comunidade.']},
+ {id:'p3',k:'web',n:'Painel de suscetibilidade a terras caídas de Oriximiná',trab:1,d:'Sistema na internet com o mapa dos trechos da orla de Oriximiná com maior risco de desmoronamento, para consulta da Defesa Civil e dos moradores.',link:'https://exemplo.ufpa.br/terras-caidas-oriximina',plat:'Navegador atualizado (Chrome, Firefox, Edge ou Safari), no computador ou no celular',ver:'2.0',data:'05/2025',lic:'Acesso livre',inst:['Clique em “Acessar sistema”. Ele abre em outra aba.','No mapa, aproxime o trecho da orla que deseja ver.','Clique em um trecho colorido para ver o nível de risco.']},
+ {id:'p4',k:'exe',n:'Calculadora de demanda de água na estiagem',trab:3,d:'Programa para computador que estima quantos litros de água cada comunidade de várzea precisa por dia durante a estiagem, para planejar a distribuição.',arq:'calculadora-estiagem-1.0.3-setup.exe',tam:'18 MB',plat:'Windows 10 ou 11 (64 bits)',ver:'1.0.3',data:'08/2024',lic:'Software livre (GPL-3.0)',hash:'9f2c41d7e0b3…5c18a41b',verif:'Sem ameaças na verificação de vírus de 12/08/2024',inst:['Clique em “Baixar programa” e salve o arquivo.','Abra o arquivo baixado e siga as telas do instalador.','Abra a Calculadora pelo menu Iniciar do Windows.']},
+ {id:'p5',k:'outro',n:'Camadas de mapa das comunidades no entorno das bacias de rejeito',trab:4,d:'Arquivo compactado com as camadas de mapa (shapefile) das comunidades estudadas em Barcarena, para uso em programas de mapas como o QGIS.',arq:'barcarena-comunidades-shapefile.zip',tam:'6,3 MB',ver:'1.0',data:'10/2023',lic:'CC BY 4.0',inst:['Clique em “Baixar arquivo”.','Descompacte o arquivo .zip.','Abra as camadas em um programa de mapas, como o QGIS.']}
+];
+const nProd=t=>PRODUTOS.filter(p=>p.trab===t.id).length;
+const CLIPE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7"/></svg>';
+const TEMAS=[['Inundações e cheias',34],['Erosão e terras caídas',18],['Secas e estiagens',15],['Incêndios florestais e queimadas',12],['Barragens e riscos tecnológicos',11],['Vulnerabilidade e percepção de risco',26],['Alerta e monitoramento',16],['Políticas públicas e Defesa Civil',10]];
+// [município, x, y (posição no esquema), nº de trabalhos, tema mais frequente, latitude, longitude]
+const LOC=[['Belém',335,72,31,'Alagamentos urbanos','-1,4558','-48,4902'],['Barcarena',318,86,11,'Barragens','-1,5058','-48,6258'],['Abaetetuba',305,100,14,'Inundações','-1,7218','-48,8788'],['Breves',268,68,9,'Erosão','-1,6822','-50,4791'],['Marabá',330,195,12,'Inundações','-5,3686','-49,1178'],['Altamira',220,150,10,'Queimadas','-3,2033','-52,2064'],['Santarém',170,92,13,'Estiagem','-2,4385','-54,6996'],['Oriximiná',112,72,7,'Terras caídas','-1,7656','-55,8661']];
+const TIPOS=[['Dissertação',96],['Artigo',24],['Produto técnico/tecnológico',14],['Capítulo de livro',5],['Trabalho em evento',3]];
+const LINHAS=[['Ameaças Naturais no Ambiente Amazônico',68],['Vulnerabilidade de Populações em Áreas de Risco',74]];
+const $$=s=>document.querySelectorAll(s);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const municipio=l=>l.replace(' (PA)','');
+const card=t=>`<article class="card card-link trab"><p class="tipo">${t.p} · ${t.y}</p><h3><a href="#/trabalho">${t.t}</a></h3><p class="meta">${t.a}</p><p><a class="tag" href="#/resultados" aria-label="Outros trabalhos da temática ${t.m}">${t.m}</a><a class="tag" href="#/resultados" aria-label="Outros trabalhos em ${t.l}">${t.l}</a></p>${nProd(t)?`<p class="tem-prod">${CLIPE}${nProd(t)===1?'1 produto anexado':nProd(t)+' produtos anexados'}</p>`:''}<p class="rodape-card"><span>Orientação: ${t.o.replace(/^Prof\.(ª)? Dr\.(ª)? /,'')}</span></p></article>`;
+function mapa(d,interativo){
+  const pontos=LOC.map(([n,x,y,q])=>{
+    const r=interativo?Math.round(6+Math.sqrt(q)*1.6):(n===d?9:6);
+    const sel=n===d;
+    const circ=`<circle class="alvo" cx="${x}" cy="${y}" r="${r}" fill="${sel?'var(--acento)':'var(--primaria)'}" fill-opacity="${interativo&&!sel?.85:1}" stroke="#fff" stroke-width="2"/><text x="${x+r+3}" y="${y-r+2}" font-size="12" font-family="Inter,system-ui,sans-serif" font-weight="${sel?800:600}" fill="#16202B" aria-hidden="true">${n}</text>`;
+    return interativo?`<a href="#/tematicas" data-local="${n}" role="button" aria-pressed="${sel}" aria-label="${n}: ${q} trabalhos">${circ}</a>`:circ;
+  }).join('');
+  const rotulo=`Mapa esquemático do Pará com ${LOC.length} municípios estudados${d?'; em destaque: '+d:''}. A lista equivalente está na tabela de locais.`;
+  return `<svg class="mapa" viewBox="0 0 400 300" ${interativo?`role="group" aria-label="${rotulo} Use Tab para escolher um município."`:`role="img" aria-label="${rotulo}"`}><polygon points="40,60 150,40 260,25 300,45 345,60 385,95 360,170 300,250 220,290 150,260 90,200 30,150" fill="#fff" stroke="var(--primaria)" stroke-width="2" stroke-linejoin="round" aria-hidden="true"/>${pontos}</svg>`;
+}
+$$('[data-lista]').forEach(e=>e.innerHTML=T.slice(0,+e.dataset.lista).map(t=>`<li>${card(t)}</li>`).join(''));
+$$('[data-temas]').forEach(e=>e.innerHTML=TEMAS.map(([n,q])=>`<li style="display:contents"><a class="card card-link tema" href="#/resultados" aria-label="${n}: ${q} trabalhos"><span class="qtd" aria-hidden="true">${q}</span><strong aria-hidden="true">${n}</strong></a></li>`).join(''));
+function preencherSelects(){
+  $$('.sel-tema').forEach(s=>s.innerHTML=(s.hasAttribute('data-todas')?'<option>Todas</option>':'')+TEMAS.map(([n])=>`<option>${esc(n)}</option>`).join(''));
+  const f2=$('c-tema2');if(f2)f2.innerHTML='<legend>Temáticas secundárias</legend>'+TEMAS.map(([n])=>`<label><input type="checkbox"> ${esc(n)}</label>`).join('');
+  $$('.sel-tprod').forEach(s=>s.innerHTML=(s.hasAttribute('data-todas')?'<option>Todos</option>':'')+TIPOSPROD.map(([n])=>`<option>${esc(n)}</option>`).join(''));
+  $$('.sel-linha').forEach(s=>s.innerHTML=(s.hasAttribute('data-todas')?'<option>Todas</option>':'')+LINHAS.map(([n])=>`<option>${esc(n)}</option>`).join(''));
+  $$('.sel-loc').forEach(s=>s.innerHTML=(s.hasAttribute('data-todas')?'<option>Todos</option>':'')+LOC.map(([n])=>`<option${n==='Oriximiná'&&!s.hasAttribute('data-todas')?' selected':''}>${esc(n)} (PA)</option>`).join(''));
+}
+preencherSelects();
+// Cadastro: coordenadas preenchidas pelo município escolhido
+$('c-loc').addEventListener('change',e=>{const l=LOC.find(([n])=>n+' (PA)'===e.target.value);if(l){$('c-lat').value=l[5];$('c-lon').value=l[6]}});
+$('c-loc').addEventListener('change',e=>{const l=LOC.find(([n])=>n+' (PA)'===e.target.value);if(l){$('c-lat').value=l[5];$('c-lon').value=l[6];$('c-mapa').innerHTML=mapa(l[0])}});
+$$('.mapa-slot:not([data-interativo])').forEach(e=>e.innerHTML=mapa(e.dataset.destaque));
+
+// ===== Temáticas e mapa: selecionar um local lista os trabalhos (RF-19) =====
+let localSel='Abaetetuba';
+function selecionarLocal(n,foco){
+  localSel=n;
+  const l=LOC.find(x=>x[0]===n);
+  $$('.mapa-slot[data-interativo]').forEach(e=>e.innerHTML=mapa(n,true));
+  $$('#tb-locais tr').forEach(tr=>tr.dataset.local===n?tr.setAttribute('aria-current','true'):tr.removeAttribute('aria-current'));
+  const lista=T.filter(t=>municipio(t.l)===n&&t.v);
+  $('local-painel').innerHTML=`<p class="sobre">Local selecionado</p><h3 id="local-titulo">${n} (PA)</h3><p class="meta">${l[3]} trabalhos · tema mais frequente: ${l[4]}</p>`+
+    (lista.length?`<ul class="lista-limpa lista-trab">${lista.map(t=>`<li><p class="tipo">${t.p} · ${t.y}</p><a href="#/trabalho"><strong>${t.t}</strong></a><p class="meta">${t.a}</p></li>`).join('')}</ul>`:`<p class="meta" style="margin-top:.75rem">Nenhum trabalho de amostra deste local no protótipo.</p>`)+
+    `<p style="margin-top:1rem"><a class="btn sec" href="#/resultados">Ver os ${l[3]} trabalhos de ${n}</a></p>`;
+  if(foco){const a=document.querySelector(`.mapa-slot[data-interativo] a[data-local="${n}"]`);a&&a.focus()}
+}
+$('tb-locais').innerHTML=LOC.map(([n,,,q,tm])=>`<tr data-local="${n}"><th scope="row">${n} (PA)</th><td>${q}</td><td>${tm}</td><td><button type="button" class="btn-link" data-ver-local="${n}">Ver trabalhos<span class="sr"> de ${n}</span></button></td></tr>`).join('');
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-local]');
+  if(m&&m.closest('.mapa-slot[data-interativo]')){e.preventDefault();selecionarLocal(m.dataset.local,true);return}
+  const b=e.target.closest('[data-ver-local]');
+  if(b){selecionarLocal(b.dataset.verLocal);$('local-painel').scrollIntoView({block:'nearest'})}
+});
+document.addEventListener('keydown',e=>{const m=e.target.closest&&e.target.closest('.mapa-slot[data-interativo] [data-local]');if(m&&e.key===' '){e.preventDefault();selecionarLocal(m.dataset.local,true)}});
+selecionarLocal(localSel);
+
+// ===== Cadastro: validação e publicação direta =====
+function validarCadastro(){
+  const ano=$('c-ano'),link=$('c-link'),tit=$('c-tit'),er=[];
+  const anoOk=/^\d{4}$/.test(ano.value.trim())&&+ano.value>=2016&&+ano.value<=2026;
+  const linkOk=/^https:\/\/\S+\.\S+/.test(link.value.trim());
+  const titOk=tit.value.trim()!=='';
+  [[tit,titOk,null],[ano,anoOk,'e-ano'],[link,linkOk,'e-link']].forEach(([c,ok,m])=>{ok?c.removeAttribute('aria-invalid'):c.setAttribute('aria-invalid','true');if(m)$(m).hidden=ok});
+  if(!titOk)er.push(['c-tit','Título: informe o título do trabalho']);
+  if(!anoOk)er.push(['c-ano','Ano: informe um ano entre 2016 e 2026']);
+  if(!linkOk)er.push(['c-link','Link para o texto completo: informe um endereço iniciado por https://']);
+  if(typeof validarProds==='function')er.push(...validarProds());
+  const box=$('erros');
+  if(er.length){
+    $('erros-tit').textContent=er.length===1?'Corrija 1 campo antes de cadastrar':`Corrija ${er.length} campos antes de cadastrar`;
+    $('erros-lista').innerHTML=er.map(([id,t])=>`<li><a href="#${id}">${t}</a></li>`).join('');
+    box.hidden=false;box.focus();return}
+  box.hidden=true;
+  const t={t:tit.value.trim(),a:$('c-aut').value.trim(),o:$('c-ori').value,y:+ano.value,p:$('c-tipo').value,m:$('c-tema').value,l:$('c-loc').value,s:'Publicado',v:true,id:Date.now()};
+  T.unshift(t);const np=typeof salvarProds==='function'?salvarProds(t):0;renderGestao();
+  ir('painel');
+  const av=$('painel-aviso');av.textContent=`“${t.t}” foi cadastrado e já está publicado no catálogo${np?(np===1?', com 1 produto anexado':`, com ${np} produtos anexados`):''}.`;av.hidden=false;
+}
+// ===== Gestão: publicar/ocultar (RF-24) e excluir (RF-21) =====
+function renderGestao(){
+  $('tb-gestao').innerHTML=T.map(t=>`<tr><td><strong>${t.t}</strong><br><span class="meta">${t.a}</span></td><td>${t.p}</td><td>${t.y}</td><td><button type="button" class="switch" role="switch" aria-checked="${t.v}" data-vis="${t.id}"><span class="trilho" aria-hidden="true"></span><span>${t.v?'Visível':'Oculto'}</span><span class="sr"> – ${t.t}</span></button></td><td style="white-space:nowrap"><a href="#/cadastro">Editar<span class="sr"> ${t.t}</span></a> · <button type="button" class="btn-link link-perigo" data-excluir="${t.id}">Excluir<span class="sr"> ${t.t}</span></button></td></tr>`).join('');
+}
+renderGestao();
+let excluirId=null,origem=null;
+$('tb-gestao').addEventListener('click',e=>{
+  const s=e.target.closest('[data-vis]');
+  if(s){const t=T.find(x=>x.id==s.dataset.vis);t.v=!t.v;s.setAttribute('aria-checked',t.v);s.children[1].textContent=t.v?'Visível':'Oculto';$('gestao-status').textContent=`“${t.t}” agora está ${t.v?'visível':'oculto'} no catálogo público.`;selecionarLocal(localSel);return}
+  const x=e.target.closest('[data-excluir]');
+  if(x){excluirId=+x.dataset.excluir;origem=x;$('dlg-nome').textContent=T.find(t=>t.id===excluirId).t;const d=$('dlg-excluir');d.showModal?d.showModal():d.setAttribute('open','');$('dlg-cancelar').focus()}
+});
+function fecharDlg(){const d=$('dlg-excluir');d.close?d.close():d.removeAttribute('open')}
+$('dlg-cancelar').onclick=()=>{fecharDlg();origem&&origem.focus()};
+$('dlg-confirmar').onclick=()=>{const i=T.findIndex(t=>t.id===excluirId);const nome=T[i].t;T.splice(i,1);fecharDlg();renderGestao();$('gestao-status').textContent=`“${nome}” foi excluído. (Simulação: recarregue a página para restaurar.)`;const h=$('h-trabalhos');h.tabIndex=-1;h.focus()};
+// ===== Ícones (traços simples, herdam a cor do texto) =====
+const IC={
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ busca:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/>',
+ mapa:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+ acess:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="8" r="1"/><path d="M8 11h8M12 11v4M10 19l2-4 2 4"/>',
+ painel:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+ lista:'<path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+ mais:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+ tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
+ ajustes:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+ telas:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+ globo:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/>',
+ celular:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+ monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ doc:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+ clipe:'<path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7"/>',
+ baixar:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+ externo:'<path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5"/>',
+ escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ sair:'<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>'
+};
+const ico=n=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${IC[n]}</svg>`;
+$$('[data-ico]').forEach(e=>{e.outerHTML=ico(e.dataset.ico)});
+
+// ===== Menu lateral: montado a partir desta lista (o grupo restrito só aparece logado) =====
+const NAV=[
+ {titulo:'Navegação',itens:[['inicio','Início','home'],['busca-avancada','Busca avançada','busca'],['tematicas','Temáticas e mapa','mapa'],['acessibilidade','Acessibilidade','acess']]},
+ {titulo:'Área restrita',icone:'lock',restrito:true,itens:[['painel','Painel','painel'],['cadastro','Cadastrar trabalho','mais'],['listas','Listas de classificação','ajustes']]},
+ {titulo:'Para aprovadores',itens:[['telas','Mapa do protótipo','telas']]}
+];
+$('menu').innerHTML=NAV.map((g,k)=>`<div class="menu-grupo${g.restrito?' restrito':''}"${g.restrito?' id="grupo-restrito" hidden':''}><p class="menu-titulo" id="mt${k}">${g.icone?ico(g.icone):''}<span>${g.titulo}</span></p><ul class="lista-limpa" aria-labelledby="mt${k}">${g.itens.map(([r,n,i])=>`<li><a href="#/${r}" data-rota="${r}" data-rotulo="${n}">${ico(i)}<span class="rot">${n}</span></a></li>`).join('')}</ul></div>`).join('');
+
+// ===== Cabeçalho fixo: a altura vira variável CSS (menu em gaveta e rolagem usam) =====
+const cab=document.querySelector('header.top');
+function medirCab(){document.documentElement.style.setProperty('--alt-cab',cab.offsetHeight+'px')}
+medirCab();
+try{new ResizeObserver(medirCab).observe(cab)}catch(e){addEventListener('resize',medirCab)}
+
+// ===== Navegação: funciona aberto como arquivo e na pré-visualização (about:srcdoc) =====
+const PODE_URL=location.protocol!=='about:';
+const mq=window.matchMedia?matchMedia('(min-width:960px)'):{matches:true,addEventListener(){}};
+let logado=false,destino=null,recolhido=false,aberto=false;
+try{recolhido=localStorage.getItem('menuRecolhido')==='1'}catch(e){}
+const app=$('app'),btMenu=$('bt-menu'),btU=$('bt-usuario'),pU=$('painel-usuario');
+
+function idDoHash(){const h=PODE_URL?location.hash:'';return h.startsWith('#/')?h.slice(2):''}
+// Telas da área restrita exigem login; depois de entrar, volta para a tela pedida
+function resolver(id){
+ const alvo=document.getElementById('t-'+id)||document.getElementById('t-inicio');id=alvo.id.slice(2);
+ if(alvo.dataset.area==='restrita'&&!logado){destino=id;return 'login'}
+ if(id==='login'&&logado)return 'painel';
+ return id}
+function rota(id,foco=true){
+ id=resolver(id);
+ const alvo=document.getElementById('t-'+id);
+ $$('.tela').forEach(s=>s.classList.toggle('ativa',s===alvo));
+ document.body.classList.toggle('restrita',alvo.dataset.area==='restrita');
+ document.body.classList.toggle('inicio',alvo.id==='t-inicio');
+ document.title=alvo.dataset.titulo+' – Produção PPGGRD/UFPA';
+ $$('#menu a').forEach(a=>a.dataset.rota===id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ fecharPop();fecharMenuMobile();if(id!=='painel'&&$('painel-aviso'))$('painel-aviso').hidden=true;
+ if(PODE_URL){try{if(location.hash!=='#/'+id)history.replaceState(null,'','#/'+id)}catch(e){}}
+ try{scrollTo(0,0)}catch(e){}
+ if(foco){const h1=alvo.querySelector('h1');h1.tabIndex=-1;h1.focus()}}
+function ir(id){
+ id=resolver(id);
+ if(PODE_URL){try{if(location.hash!=='#/'+id)history.pushState(null,'','#/'+id)}catch(e){}}
+ rota(id)}
+if(PODE_URL){addEventListener('popstate',()=>rota(idDoHash()||'inicio'));addEventListener('hashchange',()=>{const id=idDoHash();if(id)rota(id)})}
+
+// ===== Menu lateral recolhível =====
+// Computador: fixo; o botão alterna entre completo e só ícones (lembrado neste navegador).
+// Celular: gaveta que abre sobre o conteúdo.
+function aplicarMenu(){
+ const desk=mq.matches,ocultar=!desk&&aberto;
+ app.classList.toggle('recolhida',desk&&recolhido);
+ document.body.classList.toggle('menu-aberto',ocultar);
+ if(ocultar)document.documentElement.style.setProperty('--topo-menu',Math.max(0,cab.getBoundingClientRect().bottom)+'px');
+ btMenu.setAttribute('aria-expanded',String(desk?!recolhido:aberto));
+ btMenu.setAttribute('aria-label',desk?(recolhido?'Expandir menu lateral':'Recolher menu lateral'):(aberto?'Fechar menu':'Abrir menu'));
+ $$('#menu a').forEach(a=>desk&&recolhido?a.setAttribute('title',a.dataset.rotulo):a.removeAttribute('title'));
+ // gaveta aberta: o resto da página fica inerte (foco e leitor de tela ficam no menu)
+ ['barra'].map($).concat([document.querySelector('.conteudo-col')]).forEach(e=>ocultar?e.setAttribute('inert',''):e.removeAttribute('inert'))}
+function fecharMenuMobile(devolverFoco){
+ if(!aberto)return;aberto=false;aplicarMenu();if(devolverFoco)btMenu.focus()}
+btMenu.onclick=()=>{
+ if(mq.matches){recolhido=!recolhido;try{localStorage.setItem('menuRecolhido',recolhido?'1':'')}catch(e){}aplicarMenu()}
+ else{aberto=!aberto;aplicarMenu();if(aberto)($('menu').querySelector('a[aria-current]')||$('menu').querySelector('a')).focus()}};
+$('backdrop').onclick=()=>fecharMenuMobile(true);
+try{mq.addEventListener('change',()=>{aberto=false;aplicarMenu()})}catch(e){}
+
+// ===== Acesso simulado: botão Área restrita <-> ícone da conta =====
+function atualizarAuth(){
+ document.body.classList.toggle('logado',logado);
+ $('acesso-publico').hidden=logado;
+ $('acesso-usuario').hidden=!logado;
+ $('grupo-restrito').hidden=!logado}
+function entrar(){
+ logado=true;atualizarAuth();
+ const d=destino||'painel';destino=null;ir(d);
+ $('auth-status').textContent='Você entrou como Secretaria PPGGRD.'}
+function sair(){
+ logado=false;destino=null;atualizarAuth();ir('inicio');
+ $('auth-status').textContent='Você saiu da área restrita.'}
+$('f-login').addEventListener('submit',e=>{e.preventDefault();entrar()});
+$('bt-sair').onclick=sair;
+
+// Menu flutuante da conta
+function abrirPop(){pU.hidden=false;btU.setAttribute('aria-expanded','true')}
+function fecharPop(devolverFoco){if(pU.hidden)return;pU.hidden=true;btU.setAttribute('aria-expanded','false');if(devolverFoco)btU.focus()}
+btU.onclick=()=>pU.hidden?abrirPop():fecharPop();
+$('acesso-usuario').addEventListener('focusout',e=>{if(!pU.hidden&&e.relatedTarget&&!$('acesso-usuario').contains(e.relatedTarget))fecharPop()});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(!pU.hidden){fecharPop(true);return}
+ if(aberto&&!mq.matches)fecharMenuMobile(true)});
+
+// Um único tratador para links internos: telas (#/tela) e âncoras (#id)
+document.addEventListener('click',e=>{
+ if(!pU.hidden&&!e.target.closest('#acesso-usuario'))fecharPop();
+ const a=e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented)return;
+ const href=a.getAttribute('href');
+ if(href.startsWith('#/')){e.preventDefault();ir(href.slice(2));return}
+ e.preventDefault();
+ if(href==='#menu'){ // atalho Alt+2: no celular, abre a gaveta antes de focar
+  if(!mq.matches&&!aberto){aberto=true;aplicarMenu()}
+  ($('menu').querySelector('a[aria-current]')||$('menu').querySelector('a')).focus();return}
+ let el=document.getElementById(href.slice(1));
+ if(href==='#q'&&document.body.classList.contains('inicio'))el=document.getElementById('q-hero');
+ const visivel=el&&!el.closest('[hidden]')&&(!el.closest('.tela')||el.closest('.tela.ativa'))&&!(el.closest('.faixa')&&(document.body.classList.contains('restrita')||document.body.classList.contains('inicio')));
+ if(visivel){if(!el.matches('input,select,textarea,button,a,[tabindex]'))el.tabIndex=-1;el.focus();try{el.scrollIntoView({block:'center'})}catch(_){}}
+});
+$$('form[action^="#/"]').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();if(f.id==='f-cad'){validarCadastro();return}ir(f.getAttribute('action').slice(2))}));
+let f=0;$$('[data-fonte]').forEach(b=>b.onclick=()=>{const d=+b.dataset.fonte;f=d?Math.max(-2,Math.min(4,f+d)):0;document.documentElement.style.fontSize=(100+f*12.5)+'%'});
+const bc=document.getElementById('bt-contraste');
+function contraste(on){document.documentElement.classList.toggle('alto',on);bc.setAttribute('aria-pressed',on);try{localStorage.setItem('alto',on?'1':'')}catch(e){}}
+bc.onclick=()=>contraste(!document.documentElement.classList.contains('alto'));
+try{if(localStorage.getItem('alto'))contraste(true)}catch(e){}
+document.getElementById('ver').onchange=e=>document.getElementById('se').type=e.target.checked?'text':'password';
+$$('[data-copiar]').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(b.dataset.copiar).innerText);document.getElementById('copiado').textContent='Referência copiada.'});
+// Esc no diálogo devolve o foco ao botão de origem
+$('dlg-excluir').addEventListener('cancel',()=>setTimeout(()=>origem&&origem.focus(),0));
+
+// ===== Busca avançada: adicionar e remover pares campo + termo (RF-02) =====
+let nTermo=2;
+const CAMPOS=['Todos os campos','Título','Autoria','Orientação','Palavras-chave','Resumo','Local de estudo','Produto (nome e descrição)'];
+$('add-campo').onclick=()=>{
+  nTermo++;const n=nTermo;
+  const div=document.createElement('div');div.className='linha termo-linha';div.dataset.n=n;
+  div.innerHTML=`<div><label for="op${n}">Operador ${n}</label><select id="op${n}"><option>E</option><option>OU</option><option>NÃO</option></select></div><div><label for="c${n}">Campo ${n}</label><select id="c${n}">${CAMPOS.map(c=>`<option>${c}</option>`).join('')}</select></div><div><label for="t${n}">Termo ${n}</label><input id="t${n}"></div><div><button type="button" class="btn-link remover">Remover campo ${n}</button></div>`;
+  $('termos').appendChild(div);$('t'+n).focus();$('termos-status').textContent=`Campo ${n} adicionado.`;
+};
+$('termos').addEventListener('click',e=>{const b=e.target.closest('.remover');if(!b)return;const l=b.closest('.termo-linha');const n=l.dataset.n;l.remove();$('add-campo').focus();$('termos-status').textContent=`Campo ${n} removido.`});
+
+// ===== Listas de classificação (RF-22) =====
+const LISTAS={
+  tipos:{nome:'tipo de produção',plural:'tipos de produção',dados:()=>TIPOS.map(([n,q])=>({n,q}))},
+  temas:{nome:'temática',plural:'temáticas',dados:()=>TEMAS.map(([n,q])=>({n,q}))},
+  linhas:{nome:'linha de pesquisa',plural:'linhas de pesquisa',dados:()=>LINHAS.map(([n,q])=>({n,q}))},
+  locais:{nome:'local de estudo',plural:'locais de estudo',extra:'Coordenadas',dados:()=>LOC.map(l=>({n:l[0]+' (PA)',q:l[3],x:l[5]+'; '+l[6]}))},
+  prods:{nome:'tipo de produto',plural:'tipos de produto',dados:()=>TIPOSPROD.map(([n,,k])=>({n,q:PRODUTOS.filter(p=>p.k===k&&(k!=='outro'||n==='Outro arquivo ou link')).length}))}
+};
+function renderLista(chave){
+  const L=LISTAS[chave],pn=document.querySelector(`[data-lista-cls="${chave}"]`);
+  const linhas=L.dados();
+  pn.innerHTML=`<div class="tabela"><table style="min-width:32rem"><caption class="sr">Valores de ${L.nome}</caption><thead><tr><th scope="col">Nome</th>${L.extra?`<th scope="col">${L.extra}</th>`:''}<th scope="col">Trabalhos</th><th scope="col">Ações</th></tr></thead><tbody>${linhas.map(r=>`<tr><th scope="row" style="font-weight:600">${esc(r.n)}</th>${L.extra?`<td>${esc(r.x||'—')}</td>`:''}<td>${r.q}</td><td style="white-space:nowrap"><button type="button" class="btn-link">Editar<span class="sr"> ${esc(r.n)}</span></button>${r.q?` · <span class="meta">Em uso, não pode ser excluído</span>`:` · <button type="button" class="btn-link link-perigo">Excluir<span class="sr"> ${esc(r.n)}</span></button>`}</td></tr>`).join('')}</tbody></table></div>
+  <form class="painel add-item${chave==='locais'?' locais':''}" style="margin-top:1rem" data-add="${chave}" aria-label="Adicionar ${L.nome}">
+  <div><label for="novo-${chave}">Adicionar ${L.nome}</label><input id="novo-${chave}" required></div>
+  ${chave==='locais'?`<div><label for="novo-lat">Latitude</label><input id="novo-lat" inputmode="decimal" placeholder="-1,4558"></div><div><label for="novo-lon">Longitude</label><input id="novo-lon" inputmode="decimal" placeholder="-48,4902"></div>`:''}
+  ${chave==='tipos'||chave==='linhas'||chave==='temas'||chave==='prods'?'<div></div>':''}
+  <div><button class="btn">Adicionar</button></div></form>`;
+  pn.querySelector('form').addEventListener('submit',e=>{
+    e.preventDefault();const v=$('novo-'+chave).value.trim();
+    if(!v){$('novo-'+chave).setAttribute('aria-invalid','true');$('listas-status').textContent='Informe o nome antes de adicionar.';$('novo-'+chave).focus();return}
+    if(chave==='tipos')TIPOS.push([v,0]);
+    if(chave==='linhas')LINHAS.push([v,0]);
+    if(chave==='temas')TEMAS.push([v,0]);
+    if(chave==='prods')TIPOSPROD.push([v,0,'outro']);
+    if(chave==='locais')LOC.push([v.replace(/ \(PA\)$/,''),0,0,0,'—',$('novo-lat').value||'—',$('novo-lon').value||'—']);
+    renderLista(chave);preencherSelects();$('listas-status').textContent=`“${v}” adicionado à lista de ${L.plural}. Já aparece no formulário de cadastro.`;$('novo-'+chave).focus();
+  });
+}
+Object.keys(LISTAS).forEach(renderLista);
+const abas=[...$$('#abas [role=tab]')];
+function ativarAba(a,foco){abas.forEach(x=>{const on=x===a;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$(x.getAttribute('aria-controls')).hidden=!on});if(foco)a.focus()}
+abas.forEach((a,i)=>{a.onclick=()=>ativarAba(a);a.onkeydown=e=>{let j=null;if(e.key==='ArrowRight')j=(i+1)%abas.length;if(e.key==='ArrowLeft')j=(i-1+abas.length)%abas.length;if(e.key==='Home')j=0;if(e.key==='End')j=abas.length-1;if(j!==null){e.preventDefault();ativarAba(abas[j],true)}}});
+
+// ===== Mapa do protótipo (para aprovadores) =====
+const TELAS={
+ publica:[['inicio','Início','Busca em destaque, temáticas, trabalhos recentes e mapa',['RF-01','RF-17'],0],['resultados','Resultados da busca','Filtros com contagem, alternância trabalhos/produtos, ordenação, cards e paginação',['RF-06','RF-07','RF-08','RF-09','RF-10','RF-11','RF-31'],1],['busca-avancada','Busca avançada','Pares campo + termo com E/OU/NÃO; buscar em trabalhos ou produtos; filtro por tipo de produto',['RF-02','RF-03','RF-04','RF-05','RF-29'],1],['trabalho','Página do trabalho','Ficha completa, linguagem acessível, produtos do trabalho, compartilhar e trabalhos semelhantes',['RF-12','RF-13','RF-14','RF-15','RF-16','RF-31','RNF-07'],1],['produto','Página do produto','Página genérica para sistema, aplicativo, programa, PDF ou outro arquivo; a ação principal muda conforme o tipo',['RF-30'],1],['tematicas','Temáticas e mapa','Temáticas com contagem; clique no mapa ou na tabela lista os trabalhos do local',['RF-17','RF-18','RF-19'],1],['acessibilidade','Acessibilidade','Atalhos de teclado, contraste e tamanho da fonte',['RNF-03','RNF-04'],0]],
+ restrita:[['login','Entrar','Autenticação para acessar a área restrita',['RF-20','RNF-11'],0],['painel','Painel','Cadastrar em destaque, números do catálogo, lista de trabalhos (publicar/ocultar, editar, excluir) e pendências',['RF-21','RF-24','RF-25','RF-26'],1],['cadastro','Cadastrar trabalho','Campos do modelo de dados, classificação e produtos anexados numa só tela; publica direto',['RF-21','RF-23','RF-26','RF-27','RF-28'],1],['listas','Listas de classificação','Tipos de produção, temáticas, linhas, locais (com coordenadas) e tipos de produto',['RF-22','RF-27','RNF-10'],1]]
+};
+$$('[data-telas]').forEach(ul=>ul.innerHTML=TELAS[ul.dataset.telas].map(([r,n,d,rf,novo])=>`<li style="display:contents"><a class="card card-link tela-item" href="#/${r}"><strong>${n}${novo?'<span class="selo-novo">Novo</span>':''}</strong><span class="meta">${d}</span><span>${rf.map(x=>`<span class="rf">${x}</span>`).join('')}</span></a></li>`).join(''));
+
+// ===== Compartilhar (melhoria futura prevista no documento) =====
+$('bt-link').onclick=()=>{try{navigator.clipboard.writeText((PODE_URL?location.href.split('#')[0]:'https://exemplo.ufpa.br/producao-ppggrd')+'#/trabalho')}catch(e){}$('partilha-status').textContent='Link copiado.'};
+$('bt-partilhar').onclick=async()=>{const dados={title:'PPGGRD/UFPA',text:'Percepção de risco de inundação em Abaetetuba',url:(PODE_URL?location.href.split('#')[0]:'https://exemplo.ufpa.br/producao-ppggrd')+'#/trabalho'};if(navigator.share){try{await navigator.share(dados)}catch(e){}}else{$('partilha-status').textContent='Neste navegador, use “Copiar link” e cole no Instagram.'}};
+
+// ===== Produtos anexados (RF-27 a RF-31) =====
+let produtoAtual='p1';
+const trabDe=p=>T.find(t=>t.id===p.trab);
+const kp=p=>KPROD[p.k]||KPROD.outro;
+function cardProd(p,comTrab=true){const k=kp(p),t=trabDe(p),d=p.d.length>130?p.d.slice(0,127)+'…':p.d;
+  return `<article class="card card-link prod"><span class="prod-ico" aria-hidden="true">${ico(k.ico)}</span><div><p class="tipo">${esc(k.n)}</p><h3><a href="#/produto" data-produto="${p.id}">${esc(p.n)}</a></h3><p class="meta">${esc(d)}</p>${comTrab&&t?`<p class="meta" style="margin-top:.4rem">Do trabalho: ${esc(t.t)}</p>`:''}</div></article>`}
+function figuraProd(k,n){
+  const f={app:'<rect x="150" y="10" width="100" height="180" rx="14" fill="#fff" stroke="#0B3D6E" stroke-width="3"/><rect x="162" y="30" width="76" height="22" rx="4" fill="#0B3D6E"/><rect x="162" y="62" width="76" height="40" rx="6" fill="#FFE7B0"/><rect x="162" y="110" width="76" height="10" rx="3" fill="#C9D6E3"/><rect x="162" y="126" width="56" height="10" rx="3" fill="#C9D6E3"/><circle cx="200" cy="172" r="7" fill="none" stroke="#0B3D6E" stroke-width="2"/>',
+    web:'<rect x="40" y="20" width="320" height="160" rx="10" fill="#fff" stroke="#0B3D6E" stroke-width="3"/><path d="M40 44h320" stroke="#0B3D6E" stroke-width="2"/><circle cx="56" cy="32" r="4" fill="#A6192E"/><circle cx="70" cy="32" r="4" fill="#C9D6E3"/><path d="M60 170 Q120 80 180 120 T300 90 L340 170 Z" fill="#E8F0F8"/><circle cx="200" cy="112" r="8" fill="#A6192E"/><circle cx="270" cy="96" r="6" fill="#0B3D6E"/>',
+    pdf:'<path d="M140 15h90l40 40v130H140z" fill="#fff" stroke="#0B3D6E" stroke-width="3"/><path d="M230 15v40h40" fill="none" stroke="#0B3D6E" stroke-width="3"/><rect x="155" y="70" width="100" height="40" rx="4" fill="#FFE7B0"/><rect x="155" y="120" width="100" height="8" rx="3" fill="#C9D6E3"/><rect x="155" y="136" width="80" height="8" rx="3" fill="#C9D6E3"/><rect x="155" y="152" width="90" height="8" rx="3" fill="#C9D6E3"/>',
+    exe:'<rect x="70" y="25" width="260" height="150" rx="8" fill="#fff" stroke="#0B3D6E" stroke-width="3"/><rect x="70" y="25" width="260" height="24" rx="8" fill="#0B3D6E"/><rect x="90" y="65" width="100" height="12" rx="3" fill="#C9D6E3"/><rect x="90" y="85" width="220" height="30" rx="4" fill="#E8F0F8"/><rect x="230" y="135" width="80" height="26" rx="6" fill="#0B3D6E"/>',
+    outro:'<path d="M150 20h70l30 30v130H150z" fill="#fff" stroke="#0B3D6E" stroke-width="3"/><path d="M175 80h50M175 100h50M175 120h50M190 80v60" stroke="#C9D6E3" stroke-width="6"/>'}[k]||'';
+  return `<svg viewBox="0 0 400 200" role="img" aria-label="Ilustração do produto ${esc(n)}" style="width:100%;max-width:520px;height:auto;background:var(--fundo);border-radius:var(--raio)">${f}</svg><figcaption class="meta">Imagem ilustrativa. No cadastro, a secretaria pode enviar capturas de tela do produto.</figcaption>`}
+function renderProduto(id){
+  const p=PRODUTOS.find(x=>x.id===id)||PRODUTOS[0];produtoAtual=p.id;const k=kp(p),t=trabDe(p);
+  $('pr-ico').innerHTML=ico(k.ico);$('pr-tipo').textContent=k.n+' · '+p.data.slice(-4);
+  $('pr-nome').textContent=p.n;$('t-produto').dataset.titulo=p.n;
+  $('pr-origem').innerHTML=t?`Produto do trabalho <a href="#/trabalho">${esc(t.t)}</a> · ${esc(t.a)}`:'';
+  const nova='<span class="sr"> (abre em nova janela)</span>';
+  let a;
+  if(p.k==='web')a=`<a class="btn" href="${p.link}" target="_blank" rel="noopener">${ico('externo')}Acessar sistema${nova}</a>`;
+  else if(p.k==='app')a=`<a class="btn" href="${p.link}" target="_blank" rel="noopener">${ico('celular')}Abrir na ${esc(p.loja||'loja')}${nova}</a>`;
+  else if(p.k==='pdf')a=`<a class="btn" href="#/produto">${ico('doc')}Ver PDF</a><a class="btn sec" href="#/produto">${ico('baixar')}Baixar PDF (${p.tam||'arquivo'})</a>`;
+  else if(p.k==='exe')a=`<a class="btn" href="#/produto">${ico('baixar')}Baixar programa${p.tam?' ('+p.tam+')':''}</a><span class="meta">Para ${esc(p.plat||'—')}</span>`;
+  else a=p.link?`<a class="btn" href="${p.link}" target="_blank" rel="noopener">${ico('externo')}Abrir link${nova}</a>`:`<a class="btn" href="#/produto">${ico('baixar')}Baixar arquivo${p.tam?' ('+p.tam+')':''}</a>`;
+  $('pr-acoes').innerHTML=a;
+  $('pr-seg').innerHTML=p.k==='exe'?`<p class="aviso-seg">${ico('escudo')}<span><strong>Arquivo verificado.</strong> ${esc(p.verif||'Verificação de vírus feita antes da publicação')}.${p.hash?` Código de conferência (SHA-256): <code>${esc(p.hash)}</code>`:''}</span></p>`:'';
+  $('pr-desc').textContent=p.d||'—';
+  $('pr-inst').innerHTML=(p.inst||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+  $('pr-fig').innerHTML=figuraProd(p.k,p.n);
+  const campos=[['Tipo de produto',esc(k.n)],['Plataforma e requisitos',p.plat&&esc(p.plat)],['Arquivo',p.arq&&esc([p.arq,p.tam,p.pag].filter(Boolean).join(' · '))],['Endereço',p.link&&`<a href="${p.link}" target="_blank" rel="noopener">${esc(p.link.replace('https://',''))}${nova}</a>`],['Versão',p.ver&&esc(p.ver)],['Publicado em',esc(p.data)],['Licença',p.lic&&esc(p.lic)],['Trabalho de origem',t&&`<a href="#/trabalho">${esc(t.t)}</a>`]];
+  $('pr-ficha').innerHTML=campos.filter(([,v])=>v).map(([d,v])=>`<dt>${d}</dt><dd>${v}</dd>`).join('');
+  $('pr-outros').innerHTML=PRODUTOS.filter(x=>x.id!==p.id).map(x=>`<a href="#/produto" data-produto="${x.id}">${esc(x.n)} <span class="qtd">${esc(kp(x).n)}</span></a>`).join('');
+  const autor=t?t.a:'Autoria não informada',partes=autor.split(' ');
+  $('pr-ref').innerHTML=`${esc(partes.pop().toUpperCase())}, ${esc(partes.join(' '))}. <i>${esc(p.n)}</i>.${p.ver?' Versão '+esc(p.ver)+'.':''} Belém: PPGGRD/UFPA, ${p.data.slice(-4)}. ${esc(k.n)}. Disponível em: https://exemplo.ufpa.br/producao-ppggrd/produto/${p.id}.`;
+  $('pr-wa').href='https://wa.me/?text='+encodeURIComponent(p.n+' – PPGGRD/UFPA');
+  $('pr-copiado').textContent='';$('pr-partilha').textContent='';
+}
+// Links para um produto: escolhe o produto antes da troca de tela
+document.addEventListener('click',e=>{const a=e.target.closest('[data-produto]');if(a)renderProduto(a.dataset.produto)},true);
+$('pr-copiar').onclick=()=>{try{navigator.clipboard.writeText($('pr-ref').innerText)}catch(e){}$('pr-copiado').textContent='Referência copiada.'};
+$('pr-link').onclick=()=>{try{navigator.clipboard.writeText('https://exemplo.ufpa.br/producao-ppggrd/produto/'+produtoAtual)}catch(e){}$('pr-partilha').textContent='Link copiado.'};
+
+// Resultados: alternar trabalhos/produtos, filtros e marcas nos cards
+function renderProdutosPublicos(){
+  $$('[data-lista]').forEach(e=>e.innerHTML=T.slice(0,+e.dataset.lista).map(t=>`<li>${card(t)}</li>`).join(''));
+  $('lista-prods').innerHTML=PRODUTOS.map(p=>`<li>${cardProd(p)}</li>`).join('');
+  $('qtd-prods').textContent=PRODUTOS.length;
+  const t0=PRODUTOS.filter(p=>p.trab===0);
+  $('prods-trab').innerHTML=t0.map(p=>`<li>${cardProd(p,false)}</li>`).join('');$('qtd-prods-trab').textContent=t0.length;
+  const com=T.filter(t=>nProd(t)).length;
+  $('f-prod').innerHTML='<legend>Produto anexado</legend>'+`<label><input type="checkbox"> Com produto anexado <span class="qtd">${com}</span></label>`+TIPOSPROD.map(([n,,k])=>{const q=PRODUTOS.filter(p=>p.k===k).length;return q?`<label><input type="checkbox"> ${esc(n)} <span class="qtd">${q}</span></label>`:''}).join('');
+}
+function abaResultados(qual){
+  const p=qual==='prod';$('lista-trab').hidden=p;$('lista-prods').hidden=!p;
+  $$('.abas-result button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.aba===qual)));
+  $('res-status').innerHTML=p?`<strong>${PRODUTOS.length} produtos</strong> encontrados · <a href="#/busca-avancada">Refinar na busca avançada</a>`:`<strong>6 trabalhos</strong> encontrados para “inundação” · <a href="#/busca-avancada">Refinar na busca avançada</a>`;
+  document.querySelector('#t-resultados .paginacao').hidden=p;
+}
+$$('.abas-result button').forEach(b=>b.onclick=()=>abaResultados(b.dataset.aba));
+$('f-busca-av').addEventListener('submit',()=>{const em=document.querySelector('input[name=ba-em]:checked');abaResultados(em&&em.value==='prod'?'prod':'trab')});
+
+// Cadastro: anexar produtos (RF-27, RF-28)
+let nProdCad=0;
+function renumerarProds(){$$('#prods-cad .prod-cad').forEach((f,j)=>{f.querySelector('.prod-cad-cab strong').textContent='Produto '+(j+1);f.querySelector('legend').textContent='Produto '+(j+1)})}
+function ajustarProd(f){
+  const k=f.querySelector('[data-tipo-prod]').value,c=KPROD[k]||KPROD.outro,i=f.dataset.i;
+  f.querySelector('.cp-link').hidden=!c.link;f.querySelector('.cp-arq').hidden=!c.arq;f.querySelector('.cp-plat').hidden=!c.plat;f.querySelector('.cp-seg').hidden=k!=='exe';
+  f.querySelector(`label[for="pc${i}-link"]`).textContent=c.ou?'Link':'Link *';
+  f.querySelector(`label[for="pc${i}-arq"]`).textContent=c.ou?'Ou envie um arquivo':'Arquivo *';
+  $(`pc${i}-h-link`).textContent=k==='app'?'Endereço do aplicativo na Google Play ou na App Store.':k==='web'?'Endereço do sistema na internet.':'Preencha o link ou envie um arquivo.';
+  $(`pc${i}-h-arq`).textContent='Formatos aceitos: '+(c.arq||'')+'.';
+  $(`pc${i}-plat`).placeholder=k==='app'?'Ex.: Android 8.0 ou superior':k==='exe'?'Ex.: Windows 10 ou 11 (64 bits)':'Ex.: navegador atualizado';
+}
+function blocoProd(){
+  const i=++nProdCad,f=document.createElement('fieldset');f.className='prod-cad';f.dataset.i=i;
+  f.innerHTML=`<legend class="sr">Produto</legend><div class="prod-cad-cab"><strong>Produto</strong><button type="button" class="btn-link link-perigo" data-rem-prod>Remover<span class="sr"> este produto</span></button></div>
+<div class="linha"><div><label for="pc${i}-tipo">Tipo de produto *</label><select id="pc${i}-tipo" data-tipo-prod>${TIPOSPROD.map(([n,,k])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
+<div><label for="pc${i}-nome">Nome do produto *</label><input id="pc${i}-nome" aria-describedby="pc${i}-e-nome"><p id="pc${i}-e-nome" class="erro" hidden>Informe o nome do produto.</p></div></div>
+<label for="pc${i}-desc">Para que serve</label><textarea id="pc${i}-desc" rows="2" aria-describedby="pc${i}-h-desc"></textarea><p id="pc${i}-h-desc" class="ajuda">Em linguagem simples: o que o produto faz e quem pode usar.</p>
+<div class="cp-link"><label for="pc${i}-link">Link *</label><input id="pc${i}-link" type="url" inputmode="url" placeholder="https://" aria-describedby="pc${i}-h-link pc${i}-e-link"><p id="pc${i}-h-link" class="ajuda"></p><p id="pc${i}-e-link" class="erro" hidden>Informe um endereço iniciado por https://</p></div>
+<div class="cp-arq"><label for="pc${i}-arq">Arquivo *</label><input id="pc${i}-arq" type="file" aria-describedby="pc${i}-h-arq pc${i}-e-arq"><p id="pc${i}-h-arq" class="ajuda"></p><p id="pc${i}-e-arq" class="erro" hidden>Escolha o arquivo do produto.</p></div>
+<div class="linha"><div class="cp-plat"><label for="pc${i}-plat">Plataforma e requisitos</label><input id="pc${i}-plat"></div><div><label for="pc${i}-ver">Versão</label><input id="pc${i}-ver" placeholder="Ex.: 1.0"></div><div><label for="pc${i}-lic">Licença</label><input id="pc${i}-lic" placeholder="Ex.: uso livre"></div></div>
+<p class="aviso-seg cp-seg">${ico('escudo')}<span>Programas executáveis passam por verificação de vírus antes de serem publicados. A página do produto mostra o resultado e um código de conferência do arquivo.</span></p>`;
+  $('prods-cad').appendChild(f);ajustarProd(f);renumerarProds();return f;
+}
+$('add-prod').onclick=()=>{const f=blocoProd();$(`pc${f.dataset.i}-tipo`).focus();$('prods-status').textContent=`Produto ${$$('#prods-cad .prod-cad').length} adicionado. Escolha o tipo e preencha os campos.`};
+$('prods-cad').addEventListener('change',e=>{if(e.target.matches('[data-tipo-prod]'))ajustarProd(e.target.closest('.prod-cad'))});
+$('prods-cad').addEventListener('click',e=>{const b=e.target.closest('[data-rem-prod]');if(!b)return;b.closest('.prod-cad').remove();renumerarProds();$('add-prod').focus();$('prods-status').textContent='Produto removido.'});
+function marcarCampo(c,ok,m){ok?c.removeAttribute('aria-invalid'):c.setAttribute('aria-invalid','true');$(m).hidden=ok}
+function validarProds(){
+  const er=[];
+  $$('#prods-cad .prod-cad').forEach((f,j)=>{
+    const i=f.dataset.i,k=f.querySelector('[data-tipo-prod]').value,c=KPROD[k]||KPROD.outro,n=j+1;
+    const nome=$(`pc${i}-nome`),link=$(`pc${i}-link`),arq=$(`pc${i}-arq`),eLink=$(`pc${i}-e-link`);
+    const nomeOk=nome.value.trim()!=='';marcarCampo(nome,nomeOk,`pc${i}-e-nome`);if(!nomeOk)er.push([nome.id,`Produto ${n}: informe o nome do produto`]);
+    const temLink=/^https:\/\/\S+\.\S+/.test(link.value.trim()),temArq=!!(arq.files&&arq.files.length);
+    marcarCampo(arq,true,`pc${i}-e-arq`);
+    if(c.ou){eLink.textContent='Informe um link iniciado por https:// ou envie um arquivo.';marcarCampo(link,temLink||temArq,`pc${i}-e-link`);if(!temLink&&!temArq)er.push([link.id,`Produto ${n}: informe um link ou envie um arquivo`]);return}
+    eLink.textContent='Informe um endereço iniciado por https://';
+    if(c.link){marcarCampo(link,temLink,`pc${i}-e-link`);if(!temLink)er.push([link.id,`Produto ${n}: informe um link iniciado por https://`])}else marcarCampo(link,true,`pc${i}-e-link`);
+    if(c.arq){marcarCampo(arq,temArq,`pc${i}-e-arq`);if(!temArq)er.push([arq.id,`Produto ${n}: escolha o arquivo`])}
+  });
+  return er;
+}
+function salvarProds(t){
+  const hoje=new Date(),data=String(hoje.getMonth()+1).padStart(2,'0')+'/'+hoje.getFullYear();let n=0;
+  $$('#prods-cad .prod-cad').forEach(f=>{const i=f.dataset.i,arq=$(`pc${i}-arq`);n++;
+    PRODUTOS.push({id:'n'+Date.now()+'-'+i,k:$(`pc${i}-tipo`).value,n:$(`pc${i}-nome`).value.trim(),trab:t.id,d:$(`pc${i}-desc`).value.trim()||'Descrição não informada.',link:$(`pc${i}-link`).value.trim()||undefined,arq:arq.files&&arq.files[0]?arq.files[0].name:undefined,plat:$(`pc${i}-plat`).value.trim()||undefined,ver:$(`pc${i}-ver`).value.trim()||undefined,lic:$(`pc${i}-lic`).value.trim()||undefined,data,inst:[]})});
+  if(n){$('prods-cad').innerHTML='';renderProdutosPublicos()}
+  return n;
+}
+renderProdutosPublicos();renderProduto('p1');
+
+// Primeira tela (depois de definir tudo acima)
+atualizarAuth();aplicarMenu();
+rota(idDoHash()||'inicio',false);
+</script>
+</body>
+</html>
