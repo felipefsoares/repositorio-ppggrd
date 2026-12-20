@@ -1,0 +1,22 @@
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Ferramentas de qualidade
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Sistema e editores
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

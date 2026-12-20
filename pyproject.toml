@@ -1,0 +1,50 @@
+[project]
+name = "ppggrd-api"
+version = "1.0.0"
+description = "API do catálogo da produção acadêmica do PPGGRD/UFPA"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.121,<1",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.7,<3",
+    "sqlalchemy>=2.0,<2.1",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "uvicorn[standard]>=0.32",
+    "pyjwt>=2.9",
+    "pwdlib[argon2]>=0.2",
+    "python-multipart>=0.0.18",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# Settings() lê os campos obrigatórios do ambiente, mas o plugin do Pydantic exige
+# argumentos no construtor. Só este módulo é afetado.
+[[tool.mypy.overrides]]
+module = "app.core.config"
+disable_error_code = ["call-arg"]
