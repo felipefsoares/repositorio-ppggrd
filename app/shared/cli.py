@@ -1,6 +1,6 @@
 """Comandos de contas, executados pelo responsável técnico (contracts/cli.md).
 
-    docker compose exec api python -m app.shared.cli <comando> [argumentos]
+docker compose exec api python -m app.shared.cli <comando> [argumentos]
 """
 
 import argparse

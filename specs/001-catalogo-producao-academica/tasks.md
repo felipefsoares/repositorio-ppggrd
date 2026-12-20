@@ -10,8 +10,10 @@ description: "Lista de tarefas da feature Catálogo da Produção Acadêmica do 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/api.md](contracts/api.md), [contracts/cli.md](contracts/cli.md), [quickstart.md](quickstart.md)
 
-**Tests**: não há tarefas de teste automatizado. A constituição (Princípio VII) proíbe gerá-los sem pedido explícito.
-A verificação é feita com Ruff, Mypy, `alembic check` e o roteiro manual do [quickstart](quickstart.md).
+**Tests**: poucos testes simples, só de caminho feliz, para adição, edição e exclusão (T073 a T076), com `pytest` e
+cliente HTTP assíncrono (`httpx`), validando contrato, status e banco (constituição, Princípio VII; plano, seção 5).
+Nenhum outro teste deve ser criado. Além deles, a verificação usa Ruff, Mypy, `alembic check` e o roteiro manual do
+[quickstart](quickstart.md).
 
 **Organization**: tarefas agrupadas por história de usuário, para que cada uma seja implementada e verificada
 separadamente.
@@ -42,11 +44,11 @@ separadamente.
 **Purpose**: inicializar o projeto e o ambiente Docker
 
 - [X] T001 Criar `.gitattributes` (`* text=auto eol=lf`), `.gitignore` (`.env`, `__pycache__/`, `.venv/`, `.mypy_cache/`, `.ruff_cache/`) e `.dockerignore` (`.git`, `.env`, caches, `specs/`, `docs/`) na raiz
-- [X] T002 Criar `pyproject.toml` com `requires-python = ">=3.12"`; dependências `fastapi`, `pydantic>=2`, `pydantic-settings`, `sqlalchemy>=2.0,<2.1`, `asyncpg`, `alembic`, `uvicorn[standard]`, `pyjwt`, `pwdlib[argon2]`, `python-multipart`; grupo `dev` com `ruff` e `mypy`; `[tool.ruff]` (line-length 120, regras `E,F,I,B,UP,N,ASYNC,S` com `S101` ignorado) e `[tool.mypy]` com `strict = true` e plugin `pydantic.mypy`
+- [X] T002 Criar `pyproject.toml` com `requires-python = ">=3.12"`; dependências `fastapi`, `pydantic>=2`, `pydantic-settings`, `sqlalchemy>=2.0,<2.1`, `asyncpg`, `alembic`, `uvicorn[standard]`, `pyjwt`, `pwdlib[argon2]`, `python-multipart`; grupo `dev` com `ruff`, `mypy`, `pytest`, `pytest-asyncio` e `httpx`; `[tool.ruff]` (line-length 120, regras `E,F,I,B,UP,N,ASYNC,S` com `S101` ignorado) e `[tool.mypy]` com `strict = true` e plugin `pydantic.mypy`; `[tool.pytest.ini_options]` com `asyncio_mode = "auto"`, `asyncio_default_fixture_loop_scope = "session"`, `asyncio_default_test_loop_scope = "session"` e `testpaths = ["tests"]`
 - [X] T003 [P] Criar `Dockerfile` a partir de `python:3.12-slim`: copiar `uv` de `ghcr.io/astral-sh/uv`, `ENV UV_PROJECT_ENVIRONMENT=/opt/venv PATH=/opt/venv/bin:$PATH`, `WORKDIR /code`, copiar `pyproject.toml` e `uv.lock`, `uv sync --frozen` (incluindo o grupo `dev`), copiar o código e `CMD uvicorn app.main:app --host 0.0.0.0 --port 8000`
 - [X] T004 [P] Criar `docker-compose.yml` exatamente como a seção "1. Infraestrutura Docker" de `specs/001-catalogo-producao-academica/plan.md` (serviços `api`, `db`, `pgadmin`; config `pgadmin_servers`; volumes `pgdata`, `arquivos`, `pgadmin`; rede `ppggrd`; `db` sem porta publicada)
 - [X] T005 [P] Criar `.env.example` com todas as variáveis da tabela do plano, sem valores reais: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL=postgresql+asyncpg://usuario:senha@db:5432/banco`, `JWT_SECRET` (comentário: mínimo 32 caracteres), `JWT_EXPIRA_MINUTOS=480`, `CORS_ORIGINS`, `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, `API_PORT=8000`, `PGADMIN_PORT=5050`
-- [ ] T006 Gerar `uv.lock` sem Python no host: `docker run --rm -v "${PWD}:/code" -w /code ghcr.io/astral-sh/uv:python3.12-bookworm-slim uv lock` (depende de T002)
+- [X] T006 Gerar `uv.lock` sem Python no host: `docker run --rm -v "${PWD}:/code" -w /code ghcr.io/astral-sh/uv:python3.12-bookworm-slim uv lock` (depende de T002)
 - [X] T007 Criar os pacotes vazios `app/__init__.py`, `app/core/__init__.py`, `app/shared/__init__.py`, `app/modules/__init__.py` e `app/modules/{contas,classificacoes,trabalhos,produtos}/__init__.py`
 
 ---
@@ -78,8 +80,8 @@ autenticação e toda história depende do esquema.
 ### Migrations
 
 - [X] T019 Criar `alembic.ini`, `alembic/script.py.mako` e `alembic/env.py` assíncrono (`async_engine_from_config` + `connection.run_sync(do_run_migrations)`), com a URL lida de `app.core.config.get_settings()`, `target_metadata = Base.metadata` e importação dos quatro `models.py`
-- [ ] T020 Subir `docker compose up -d --build`, gerar `docker compose exec api alembic revision --autogenerate -m "esquema inicial" --rev-id 0001` e renomear para `alembic/versions/0001_esquema_inicial.py`. Revisar à mão: antes das tabelas, `CREATE EXTENSION IF NOT EXISTS unaccent` e as funções `IMMUTABLE` `normalizar_busca(text)` (minúsculas, `public.unaccent('public.unaccent', ...)`, troca do final `oes` por `ao` por palavra com `regexp_replace(..., 'oes\M', 'ao', 'g')`) e `normalizar_busca(text[])` (aplica a de texto sobre `array_to_string(..., ' ')`); conferir ordem de criação, CHECKs, índices funcionais únicos e GIN; `downgrade` remove tabelas, enums, funções e extensão. Aplicar com `alembic upgrade head` e confirmar `alembic check` sem diferenças
-- [ ] T021 Criar `alembic/versions/0002_listas_iniciais.py` (revisão `0002`, `down_revision = "0001"`) com `op.bulk_insert` dos valores da tabela "Migrations" de data-model.md: tipos de produção (Dissertação com `natureza=dissertacao`; Artigo; Produto técnico/tecnológico; Capítulo de livro; Trabalho em evento), as 8 temáticas, as 2 linhas de pesquisa, os 5 tipos de produto (cada um com sua `regra`), os 8 locais com latitude e longitude e nenhum orientador; `downgrade` remove esses itens. Aplicar com `alembic upgrade head`
+- [X] T020 Subir `docker compose up -d --build`, gerar `docker compose exec api alembic revision --autogenerate -m "esquema inicial" --rev-id 0001` e renomear para `alembic/versions/0001_esquema_inicial.py`. Revisar à mão: antes das tabelas, `CREATE EXTENSION IF NOT EXISTS unaccent` e as funções `IMMUTABLE` `normalizar_busca(text)` (minúsculas, `public.unaccent('public.unaccent', ...)`, troca do final `oes` por `ao` por palavra com `regexp_replace(..., 'oes\M', 'ao', 'g')`) e `normalizar_busca(text[])` (aplica a de texto sobre `array_to_string(..., ' ')`); conferir ordem de criação, CHECKs, índices funcionais únicos e GIN; `downgrade` remove tabelas, enums, funções e extensão. Aplicar com `alembic upgrade head` e confirmar `alembic check` sem diferenças
+- [X] T021 Criar `alembic/versions/0002_listas_iniciais.py` (revisão `0002`, `down_revision = "0001"`) com `op.bulk_insert` dos valores da tabela "Migrations" de data-model.md: tipos de produção (Dissertação com `natureza=dissertacao`; Artigo; Produto técnico/tecnológico; Capítulo de livro; Trabalho em evento), as 8 temáticas, as 2 linhas de pesquisa, os 5 tipos de produto (cada um com sua `regra`), os 8 locais com latitude e longitude e nenhum orientador; `downgrade` remove esses itens. Aplicar com `alembic upgrade head`
 
 ### Contas, autenticação e comandos (FR-001 a FR-005, FR-051)
 
@@ -90,6 +92,10 @@ autenticação e toda história depende do esquema.
 - [X] T026 Criar `app/modules/contas/router.py`: `POST /auth/login` público (`TokenCreate` em JSON → `TokenResponse`) e `GET /auth/me` com `ContaAtualDep` (→ `ContaResponse` com permissões) (depende de T025)
 - [X] T027 [P] Criar `app/shared/cli.py` conforme `contracts/cli.md`: `argparse` com `criar-conta --nome --email --perfil`, `ativar-conta --email`, `desativar-conta --email`, `alterar-perfil --email --perfil`, `redefinir-senha --email`; senha pedida duas vezes com `getpass`, mínimo 12 caracteres, nunca como argumento; chama `ContaService` em `asyncio.run` com sessão de `async_sessionmaker`; sucesso em uma linha com saída 0, falha em stderr com saída 1; executável por `python -m app.shared.cli` (depende de T024)
 - [X] T028 Criar `app/main.py`: `FastAPI(title="Catálogo PPGGRD API", version="1.0.0")`, `CORSMiddleware` com `settings.cors_origins`, `registrar_handlers(app)` e `include_router` do router de contas com prefixo `/api/v1` (depende de T026)
+
+### Infraestrutura de testes
+
+- [X] T073 Criar `tests/__init__.py`, `tests/modules/__init__.py` e `tests/conftest.py` com: `client` (`httpx.AsyncClient` com `ASGITransport(app=app)` e `base_url="http://test"`), `db` (`AsyncSession` do `async_sessionmaker` de `app/core/database.py`, usada só para conferir o estado do banco) e `auth_headers` (cria uma conta de teste com e-mail único pelo `ContaService`, faz `POST /api/v1/auth/login`, devolve `{"Authorization": "Bearer ..."}` e remove a conta no fim). Cada fixture com type hints (depende de T028)
 
 **Checkpoint**: `alembic upgrade head` aplicado, conta criada pelo comando, login devolve token, `/auth/me` responde
 e sem token responde 401 em Problem Details
@@ -110,6 +116,8 @@ tentar excluir um item em uso (409 com `usos`) e excluir um sem uso (204). Quick
 - [X] T030 [P] [US5] Criar `app/modules/classificacoes/repository.py` genérico pelo modelo: `listar(modelo)` ordenado por `nome COLLATE "pt-BR-x-icu"`, `obter`, `obter_varios(modelo, ids)`, `nome_existe(modelo, nome, ignorar_id)` por `lower(nome COLLATE "pt-BR-x-icu")`, `incluir`, `atualizar`, `excluir` e `contar_usos(lista, ids)` em uma consulta agrupada, contando trabalhos ocultos também: orientadores = orientação + coorientação; temáticas = principal + `trabalho_tematicas`; tipos de produto = produtos; demais = FK direta do trabalho
 - [X] T031 [US5] Criar `app/modules/classificacoes/service.py` `ClassificacaoService`: enum `Lista` com os slugs `tipos-producao`, `tematicas`, `linhas-pesquisa`, `locais`, `tipos-produto`, `orientadores` mapeados aos modelos; `listar_publico`, `listar_admin` (com usos), `incluir` (nome duplicado → `NomeDuplicadoError`; coordenadas fora de `locais` → `ValidacaoError` em `latitude`; itens novos recebem `regra`/`natureza` `outro`), `renomear` (mudar coordenadas do local não altera trabalhos existentes), `excluir` (usos > 0 → `ItemEmUsoError(usos)`; `IntegrityError` de FK por uso simultâneo também vira `ItemEmUsoError`), `obter_existentes(lista, ids) -> dict[UUID, item]` para os outros domínios; `commit()` em cada escrita (depende de T029, T030)
 - [X] T032 [US5] Criar `app/modules/classificacoes/router.py`: `router` com `GET /listas/{lista}` público (`list[ItemPublicoResponse]`, sem usos, R6) e `router_admin` com `GET /admin/listas/{lista}`, `POST /admin/listas/{lista}` (201), `PUT /admin/listas/{lista}/{id}` e `DELETE /admin/listas/{lista}/{id}` (204); `{lista}` tipado pelo enum `Lista`; registrar os dois routers em `app/main.py` (depende de T031)
+
+- [X] T074 [US5] Criar `tests/modules/classificacoes/__init__.py` e `tests/modules/classificacoes/test_classificacoes.py` com um único teste `test_ciclo_orientador` (caminho feliz): `POST /api/v1/admin/listas/orientadores` com nome único (201; corpo valida com `ItemResponse`; linha existe no banco) → `PUT .../{id}` com outro nome (200; nome alterado no banco) → `DELETE .../{id}` (204; linha ausente no banco). Sem testes de erro (depende de T032, T073)
 
 **Checkpoint**: listas gerenciáveis pela área restrita; um orientador incluído permite cadastrar trabalhos
 
@@ -184,6 +192,8 @@ com aquela opção. Quickstart, cenários 8, 9 e 10.
 - [ ] T051 [US4] Implementar em `app/modules/trabalhos/service.py`: `editar` (bloqueia a linha, confere referências, herda coordenadas do local quando vierem vazias, `atualizado_em` = agora, visibilidade inalterada, `commit()`; vale a última gravação), `alterar_visibilidade` (não muda `atualizado_em`), `excluir` (definitivo), `listar_admin` e `painel` (depende de T049, T050)
 - [ ] T052 [US4] Acrescentar ao `router_admin` de `app/modules/trabalhos/router.py`: `GET /admin/painel` → `PainelResponse`, `GET /admin/trabalhos` (`q`, `situacao`, `sem_coordenadas`, paginação) → `Pagina[TrabalhoAdminResumoResponse]`, `PUT /admin/trabalhos/{id}`, `PATCH /admin/trabalhos/{id}/visibilidade` e `DELETE /admin/trabalhos/{id}` (204). Declarar `GET /admin/trabalhos` antes de `GET /admin/trabalhos/{id}`
 
+- [ ] T075 [US4] Criar `tests/modules/trabalhos/__init__.py` e `tests/modules/trabalhos/test_trabalhos.py` com um único teste `test_ciclo_trabalho` (caminho feliz): cria um orientador pela API, busca ids das listas iniciais (migration `0002`) por `GET /api/v1/listas/{lista}`, `POST /api/v1/admin/trabalhos` (201; corpo valida com `TrabalhoAdminResponse`; linha no banco com `visivel = true`) → `PUT /api/v1/admin/trabalhos/{id}` com novo título (200; título alterado e `atualizado_em` posterior no banco) → `DELETE` (204; linha ausente no banco). Remove o orientador no fim. Sem produtos e sem testes de erro (depende de T052, T073, T074)
+
 **Checkpoint**: manutenção completa do catálogo pela área restrita
 
 ---
@@ -248,10 +258,11 @@ produto disponível. Quickstart, cenário 17. Depende de US3 e US7.
 **Purpose**: portões de qualidade, documentação OpenAPI e validação final
 
 - [ ] T068 [P] Revisar todos os routers (`app/modules/*/router.py`): `summary`, `description`, `response_model`, `status_code`, `responses` com os erros possíveis em `application/problem+json`, e `tags`; conferir em `/docs` que só os endpoints públicos de `contracts/api.md` dispensam token
-- [ ] T069 Rodar os portões e corrigir até passarem: `docker compose exec api ruff check .`, `ruff format --check .`, `mypy app` e `alembic check`
+- [ ] T069 Rodar os portões e corrigir até passarem: `docker compose exec api ruff check .`, `ruff format --check .`, `mypy app`, `alembic check` e `pytest`
 - [ ] T070 Executar o roteiro completo de `specs/001-catalogo-producao-academica/quickstart.md` (seções 1 a 3, cenários 1 a 19) e corrigir as divergências
 - [ ] T071 Medir o SC-004 conforme a seção 4 do quickstart (1.000 trabalhos em banco de homologação, 50 visitantes com pausas, `/trabalhos` e `/trabalhos/filtros`); se o percentil 95 passar de 2 s, aplicar o tratamento de R3 (mais CPU ao banco, depois menor peso do resumo) e registrar o resultado em `specs/001-catalogo-producao-academica/research.md`
 - [ ] T072 [P] Remover o comentário "SYNC IMPACT REPORT (temporário: remover antes do commit)" do topo de `.specify/memory/constitution.md`
+- [ ] T076 Rodar `docker compose exec api pytest` e confirmar que os dois testes (T074 e T075) passam e não deixam dados no banco (contas de teste, orientadores e trabalhos removidos)
 
 ---
 
@@ -352,6 +363,7 @@ Task: "T058 [US7] Criar app/modules/produtos/schemas.py"
 
 - [P] = arquivos diferentes, sem dependência pendente
 - [USn] liga a tarefa à história da spec, para rastreabilidade
-- Sem testes automatizados: cada checkpoint é validado com os portões de qualidade e o quickstart
+- Testes: apenas T074 e T075 (caminho feliz de adição, edição e exclusão); cada checkpoint é validado também com os portões de qualidade e o quickstart
+- T073 a T076 foram acrescentadas depois da numeração original e ficam na fase da história que testam
 - Fazer commit ao fim de cada tarefa ou grupo lógico
 - Evitar: tarefas vagas, conflitos no mesmo arquivo, dependências entre histórias que quebrem a independência

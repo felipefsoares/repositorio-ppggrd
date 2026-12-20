@@ -246,10 +246,7 @@ async def _tratar_dominio(request: Request, exc: Exception) -> JSONResponse:
 
 async def _tratar_validacao(request: Request, exc: Exception) -> JSONResponse:
     erro = cast(RequestValidationError, exc)
-    erros = [
-        {"campo": _campo(tuple(item["loc"])), "mensagem": _mensagem(dict(item))}
-        for item in erro.errors()
-    ]
+    erros = [{"campo": _campo(tuple(item["loc"])), "mensagem": _mensagem(dict(item))} for item in erro.errors()]
     return _problema(
         request, 422, "/problemas/validacao", "Dados inválidos", "Corrija os campos indicados.", {"erros": erros}
     )

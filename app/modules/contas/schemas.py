@@ -24,7 +24,7 @@ class TokenCreate(SchemaBase):
 
 class TokenResponse(SchemaBase):
     access_token: str
-    token_type: Literal["bearer"] = "bearer"
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105 -- nome do esquema OAuth2, não é senha
     expira_em: datetime
 
 

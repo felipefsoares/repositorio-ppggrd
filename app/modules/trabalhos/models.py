@@ -72,9 +72,7 @@ class Trabalho(Base, UUIDPk):
     linha_pesquisa_id: Mapped[UUID] = mapped_column(ForeignKey("linhas_pesquisa.id", ondelete="RESTRICT"), index=True)
     local_id: Mapped[UUID] = mapped_column(ForeignKey("locais_estudo.id", ondelete="RESTRICT"), index=True)
     orientador_id: Mapped[UUID] = mapped_column(ForeignKey("orientadores.id", ondelete="RESTRICT"), index=True)
-    coorientador_id: Mapped[UUID | None] = mapped_column(
-        ForeignKey("orientadores.id", ondelete="RESTRICT"), index=True
-    )
+    coorientador_id: Mapped[UUID | None] = mapped_column(ForeignKey("orientadores.id", ondelete="RESTRICT"), index=True)
     tematica_principal_id: Mapped[UUID] = mapped_column(ForeignKey("tematicas.id", ondelete="RESTRICT"), index=True)
 
     latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))

@@ -1,7 +1,11 @@
 <!--
 SYNC IMPACT REPORT (temporário: remover antes do commit)
 
-Versão: template sem versão → 1.0.0 (primeira ratificação)
+Versão: template sem versão → 1.0.0 (primeira ratificação) → 1.1.0 (testes simples permitidos)
+
+Emenda 1.1.0: Princípio VII passa a exigir poucos testes pytest de caminho feliz (adição, edição e
+exclusão) com cliente HTTP assíncrono, validando contrato, status e banco; `pytest` entra na stack
+e nos portões de qualidade; seção de estrutura define `tests/`.
 
 Princípios modificados: nenhum (criação inicial)
 
@@ -20,8 +24,8 @@ Seções adicionadas:
 Seções removidas: nenhuma
 
 Interpretações para revisão humana:
-- Testes: a entrada pedia estrutura em tests/ e pytest no container, mas também dispensava gerar
-  testes. Adotado: testes não são gerados nem exigidos; se forem pedidos, seguem a estrutura.
+- Testes: a versão 1.0.0 não os exigia; a 1.1.0 os permite em escopo mínimo (caminho feliz de
+  adição, edição e exclusão), seguindo a estrutura de tests/.
 - JWT: exigido na área restrita; endpoints públicos do catálogo são declarados explicitamente,
   pois os requisitos do produto preveem busca pública (RF-01, RF-20, RNF-11).
 - Migrations: alembic.ini e alembic/ ficam na raiz (a entrada não definia o local).
@@ -136,13 +140,17 @@ máquinas e ambientes.
 - Senhas DEVEM ser armazenadas somente como hash com algoritmo próprio para senhas.
 - Type hints são obrigatórios em 100% das funções e métodos, nos parâmetros e no retorno.
 - O código DEVE passar no Ruff (linting e formatação) e no Mypy sem erros.
-- Testes automatizados (unitários, de integração ou e2e) NÃO são exigidos e NÃO DEVEM ser gerados
-  nem incluídos em planos e tarefas, salvo pedido explícito do responsável pelo projeto.
+- Testes automatizados DEVEM ser poucos e simples: `pytest` com cliente HTTP assíncrono
+  (`httpx.AsyncClient` sobre a aplicação ASGI), validando contrato (corpo conforme o schema de
+  resposta), status HTTP e estado do banco. Cobrem apenas o caminho feliz de adição, edição e
+  exclusão. Testes de erro, de borda, de desempenho, unitários isolados e e2e NÃO DEVEM ser
+  gerados nem incluídos em planos e tarefas, salvo pedido explícito do responsável pelo projeto.
 - A solução mais simples que cumpra esta constituição DEVE ser preferida. Abstrações sem uso
   imediato são PROIBIDAS.
 
-**Justificativa**: o projeto é pequeno e prioriza velocidade. Sem testes automatizados, a tipagem
-estrita e a análise estática são a principal verificação automática e por isso não são opcionais.
+**Justificativa**: o projeto é pequeno e prioriza velocidade. Poucos testes de caminho feliz
+protegem as operações de escrita; a tipagem estrita e a análise estática continuam sendo a
+principal verificação automática e por isso não são opcionais.
 
 ## Stack Tecnológica e Estrutura do Projeto
 
@@ -156,6 +164,7 @@ estrita e a análise estática são a principal verificação automática e por 
 | Migrations | Alembic |
 | Dependências | uv (`pyproject.toml`) |
 | Qualidade | Ruff e Mypy |
+| Testes | pytest, pytest-asyncio e httpx (grupo `dev`) |
 | Execução | Docker e Docker Compose |
 
 Substituir um item desta tabela exige emenda. Bibliotecas complementares PODEM ser adicionadas
@@ -191,9 +200,10 @@ A estrutura obrigatória é:
             └── service.py
 ```
 
-O diretório `tests/` NÃO DEVE ser criado enquanto não houver pedido explícito de testes. Se houver,
-ele DEVE espelhar a aplicação, com `tests/conftest.py` e `tests/modules/<dominio>/`, e os testes
-DEVEM rodar com `docker compose exec api pytest`.
+Os testes ficam em `tests/`, com `tests/conftest.py` (cliente HTTP, sessão do banco e conta de
+teste) e um arquivo `tests/modules/<dominio>/test_<dominio>.py` por domínio testado, e DEVEM rodar
+com `docker compose exec api pytest`. Cada teste cria os próprios dados com nomes únicos e remove
+o que criou; nenhum teste depende da ordem de execução nem de dados prévios além da migration.
 
 ## Fluxo de Desenvolvimento e Portões de Qualidade
 
@@ -203,6 +213,7 @@ DEVEM rodar com `docker compose exec api pytest`.
    - `docker compose exec api ruff check .`
    - `docker compose exec api ruff format --check .`
    - `docker compose exec api mypy app`
+   - `docker compose exec api pytest`
    - `docker compose exec api alembic upgrade head`, quando houver mudança de esquema
    - verificação manual dos endpoints alterados com a API em execução no container
 4. Supressões (`# noqa`, `# type: ignore`) DEVEM indicar a regra específica e o motivo na mesma
@@ -223,4 +234,4 @@ DEVEM rodar com `docker compose exec api pytest`.
   registrar o motivo e a alternativa mais simples rejeitada, com aprovação do responsável pelo
   projeto. Desvios recorrentes DEVEM virar emenda.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-17
+**Version**: 1.1.0 | **Ratified**: 2026-12-17 | **Last Amended**: 2026-12-20

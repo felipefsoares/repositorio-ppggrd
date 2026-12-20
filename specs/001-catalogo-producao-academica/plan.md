@@ -20,8 +20,9 @@ complementares: uvicorn, PyJWT, pwdlib (Argon2), python-multipart ([R16](researc
 
 **Storage**: PostgreSQL 16 (`postgres:16-alpine`); volume Docker para os arquivos enviados
 
-**Testing**: sem testes automatizados, por pedido e pela constituição. Verificação com Ruff, Mypy e o roteiro manual do
-[quickstart](quickstart.md)
+**Testing**: `pytest` + `pytest-asyncio` + `httpx.AsyncClient` (transporte ASGI), no grupo `dev`. Poucos testes, só de
+caminho feliz, para adição, edição e exclusão (classificações e trabalhos), validando contrato (corpo conforme o schema
+de resposta), status HTTP e estado do banco. Além deles, Ruff, Mypy e o roteiro manual do [quickstart](quickstart.md)
 
 **Target Platform**: containers Linux; desenvolvimento em qualquer sistema com Docker
 
@@ -45,7 +46,7 @@ complementares: uvicorn, PyJWT, pwdlib (Argon2), python-multipart ([R16](researc
 | IV. Persistência | `AsyncSession` com asyncpg; esquema só por Alembic; commit somente no Service | Conforme |
 | V. Erros | Exceções de domínio convertidas só em `core/exceptions.py`, em RFC 7807 | Conforme |
 | VI. Docker e ambiente | Tudo em containers; `uv`; variáveis lidas só em `core/config.py` | Conforme |
-| VII. Segurança e tipagem | JWT em tudo, menos nos endpoints do FR-002; Argon2; Ruff e Mypy estrito; sem testes | Conforme |
+| VII. Segurança e tipagem | JWT em tudo, menos nos endpoints do FR-002; Argon2; Ruff e Mypy estrito; testes só de caminho feliz (adição, edição, exclusão) com pytest e cliente HTTP assíncrono | Conforme |
 
 - O serviço `pgadmin` é acrescentado aos dois que a constituição exige, sem substituir nenhum.
 - Não há endpoint de saúde: o FR-002 não o inclui entre os públicos ([R17](research.md)).
@@ -86,6 +87,11 @@ specs/001-catalogo-producao-academica/
 │   └── versions/
 │       ├── 0001_esquema_inicial.py
 │       └── 0002_listas_iniciais.py
+├── tests/
+│   ├── conftest.py                # cliente HTTP, sessão do banco, conta de teste e token
+│   └── modules/
+│       ├── classificacoes/test_classificacoes.py
+│       └── trabalhos/test_trabalhos.py
 └── app/
     ├── main.py                    # aplicação, CORS, routers e handlers
     ├── core/
@@ -280,6 +286,30 @@ tabelas e são escritas à mão.
 - **OpenAPI**: cada endpoint declara `summary`, `description`, `response_model`, status e erros em
   `application/problem+json`.
 
+## 5. Testes automatizados (escopo mínimo)
+
+- **Ferramentas**: `pytest`, `pytest-asyncio` e `httpx` no grupo `dev`; `[tool.pytest.ini_options]` com
+  `asyncio_mode = "auto"` e escopo de loop `session` (o engine assíncrono não pode trocar de loop entre testes).
+- **Cliente**: `httpx.AsyncClient(transport=ASGITransport(app=app), base_url="http://test")`, sem servidor no ar.
+- **Banco**: o mesmo PostgreSQL do container, já migrado (`alembic upgrade head`). Os testes usam a `AsyncSession` do
+  próprio `core/database.py` só para **conferir** o estado após cada chamada. Cada teste cria dados com nome único
+  (sufixo `uuid4`) e remove o que criou ao final; nenhum depende de ordem ou de dados além da migration `0002`.
+- **Conta e token**: a fixture `conta_token` cria uma conta de teste pelo `ContaService`, obtém o token por
+  `POST /api/v1/auth/login` e remove a conta no fim.
+- **O que cada teste verifica**: (1) status esperado (201, 200, 204); (2) corpo conforme o schema de resposta
+  (`Schema.model_validate(resposta.json())`) e `Content-Type` `application/json`; (3) linha no banco após adicionar,
+  alterada após editar, ausente após excluir.
+- **Casos (apenas caminho feliz)**:
+
+| Arquivo | Teste | Fluxo |
+|---------|-------|-------|
+| `test_classificacoes.py` | `test_ciclo_orientador` | `POST /admin/listas/orientadores` (201) → `PUT` renomeia (200) → `DELETE` (204) |
+| `test_trabalhos.py` | `test_ciclo_trabalho` | `POST /admin/trabalhos` (201, com listas da migration `0002` e um orientador criado no teste) → `PUT /admin/trabalhos/{id}` muda o título (200, `atualizado_em` avança) → `DELETE` (204) |
+
+- **Fora do escopo**: erros (401, 404, 409, 422), regras de borda, busca, filtros, arquivos, desempenho e testes
+  unitários isolados. Seguem cobertos pelo roteiro do quickstart.
+- **Execução**: `docker compose exec api pytest`.
+
 ## Ordem de implementação
 
 1. Docker, configuração, banco, erros, Alembic e Ruff/Mypy.
@@ -290,7 +320,10 @@ tabelas e são escritas à mão.
 6. Busca avançada e filtros (História 3); painel e manutenção (História 4).
 7. Temáticas, mapa e início (História 6).
 8. Arquivos e produtos (História 7); busca de produtos (História 8).
-9. Portões de qualidade, roteiro do [quickstart](quickstart.md) e medição do SC-004.
+9. Portões de qualidade (incluindo `pytest`), roteiro do [quickstart](quickstart.md) e medição do SC-004.
+
+Os testes entram junto das histórias: infraestrutura de testes após `contas` (passo 3), teste de classificações após o
+passo 4 e teste de trabalhos após a edição e exclusão da História 4 (passo 6).
 
 ## Riscos
 

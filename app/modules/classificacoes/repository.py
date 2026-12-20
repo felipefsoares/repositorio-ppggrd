@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, collate, exists, func, literal, select
@@ -51,8 +51,10 @@ class ClassificacaoRepository:
         return (await self.session.execute(select(modelo).where(modelo.id.in_(ids)))).scalars().all()
 
     async def nome_existe(self, modelo: type[ItemLista], nome: str, ignorar_id: UUID | None = None) -> bool:
-        condicao = _chave_nome(modelo.nome) == _chave_nome(literal(nome))
-        consulta = select(exists().where(condicao, modelo.id != ignorar_id if ignorar_id else True))
+        condicoes = [_chave_nome(cast("ColumnElement[str]", modelo.nome)) == _chave_nome(literal(nome))]
+        if ignorar_id:
+            condicoes.append(modelo.id != ignorar_id)
+        consulta = select(exists().where(*condicoes))
         return bool((await self.session.execute(consulta)).scalar())
 
     async def incluir(self, item: ItemLista) -> ItemLista:
