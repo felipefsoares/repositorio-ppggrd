@@ -74,7 +74,7 @@ secundárias; para tipos de produto, os produtos.
 | ano | SMALLINT | 2016 até o ano corrente (fuso `America/Belem`). No banco, só o mínimo |
 | palavras_chave | TEXT[] | 3 a 6, sem repetição |
 | resumo | TEXT | Até 300 palavras |
-| link_texto_completo | TEXT | Inicia por `https://` |
+| link_texto_completo | TEXT | Opcional; se informado, inicia por `https://` |
 | arquivo_id | UUID | FK para `arquivos`, única; PDF do trabalho (finalidade `documento_pdf`). Obrigatório na API; opcional no banco, por trabalhos anteriores ao campo (`0003_pdf_do_trabalho`) |
 | tipo_producao_id, linha_pesquisa_id, local_id, orientador_id, tematica_principal_id | UUID | FK |
 | coorientador_id | UUID | FK, opcional; diferente de `orientador_id` |

@@ -66,7 +66,7 @@ class Trabalho(Base, UUIDPk):
     ano: Mapped[int] = mapped_column(SmallInteger)
     palavras_chave: Mapped[list[str]] = mapped_column(ARRAY(Text))
     resumo: Mapped[str] = mapped_column(Text)
-    link_texto_completo: Mapped[str] = mapped_column(Text)
+    link_texto_completo: Mapped[str | None] = mapped_column(Text)
     # PDF do trabalho. Opcional só no banco, por causa de trabalhos anteriores a este campo; a API o exige.
     arquivo_id: Mapped[UUID | None] = mapped_column(ForeignKey("arquivos.id", ondelete="RESTRICT"), unique=True)
 

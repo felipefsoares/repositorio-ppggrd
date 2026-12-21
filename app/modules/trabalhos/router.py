@@ -6,15 +6,21 @@ from fastapi.responses import FileResponse
 
 from app.core.exceptions import respostas_erro
 from app.modules.trabalhos.schemas import (
+    FiltrosResponse,
+    PainelResponse,
+    Situacao,
     TrabalhoAdminResponse,
+    TrabalhoAdminResumoResponse,
     TrabalhoCreate,
     TrabalhoResponse,
     TrabalhoResumoResponse,
+    TrabalhoUpdate,
+    VisibilidadeUpdate,
 )
 from app.modules.trabalhos.service import TrabalhoService
-from app.shared.busca import Ordem, ParametrosBusca, criterios_de_texto_livre
+from app.shared.busca import ParametrosBusca, parametros_busca
 from app.shared.dependencies import SessionDep, obter_conta_atual
-from app.shared.pagination import PaginaBusca, ParametrosPaginacao
+from app.shared.pagination import Pagina, PaginaBusca, ParametrosPaginacao
 
 router = APIRouter(prefix="/trabalhos", tags=["Trabalhos"])
 
@@ -25,13 +31,20 @@ router_admin = APIRouter(
     dependencies=[Depends(obter_conta_atual)],
 )
 
+router_painel = APIRouter(
+    prefix="/admin/painel",
+    tags=["Trabalhos (área restrita)"],
+    dependencies=[Depends(obter_conta_atual)],
+)
+
 
 @router.get(
     "",
     response_model=PaginaBusca[TrabalhoResumoResponse],
     summary="Buscar trabalhos",
     description=(
-        "Endpoint público. Todas as palavras de `q` devem ser encontradas, sem diferenciar acentos nem plural. "
+        "Endpoint público. Todas as palavras de um termo devem ser encontradas, sem diferenciar acentos nem plural. "
+        "`criterio` (`operador:campo:termo`) pode se repetir e é avaliado da esquerda para a direita. "
         "Valores repetidos de um filtro se somam; filtros diferentes restringem."
     ),
     responses=respostas_erro(422),
@@ -39,20 +52,25 @@ router_admin = APIRouter(
 async def buscar_trabalhos(
     session: SessionDep,
     paginacao: Annotated[ParametrosPaginacao, Depends()],
-    q: Annotated[str | None, Query(max_length=200, description="Texto livre.")] = None,
-    tematica_id: Annotated[list[UUID] | None, Query(description="Temática principal ou secundária.")] = None,
-    local_id: Annotated[list[UUID] | None, Query(description="Local de estudo.")] = None,
-    orientador_id: Annotated[list[UUID] | None, Query(description="Orientação.")] = None,
-    ordem: Annotated[Ordem, Query(description="Ordenação.")] = Ordem.recentes,
+    parametros: Annotated[ParametrosBusca, Depends(parametros_busca)],
 ) -> PaginaBusca[TrabalhoResumoResponse]:
-    parametros = ParametrosBusca(
-        criterios=criterios_de_texto_livre(q),
-        tematica_id=tematica_id or [],
-        local_id=local_id or [],
-        orientador_id=orientador_id or [],
-        ordem=ordem,
-    )
     return await TrabalhoService(session).buscar(parametros, paginacao)
+
+
+@router.get(
+    "/filtros",
+    response_model=FiltrosResponse,
+    summary="Opções de filtro com contagem",
+    description=(
+        "Endpoint público. Aceita os mesmos parâmetros da busca, sem ordem nem paginação. Cada grupo conta os "
+        "resultados com os filtros dos outros grupos e não com o próprio."
+    ),
+    responses=respostas_erro(422),
+)
+async def filtros_de_trabalhos(
+    session: SessionDep, parametros: Annotated[ParametrosBusca, Depends(parametros_busca)]
+) -> FiltrosResponse:
+    return await TrabalhoService(session).filtros(parametros)
 
 
 @router.get(
@@ -91,6 +109,34 @@ async def baixar_arquivo_do_trabalho(
     )
 
 
+@router_painel.get(
+    "",
+    response_model=PainelResponse,
+    summary="Números do painel",
+    description="Totais de trabalhos publicados, ocultos e sem coordenadas.",
+    responses=respostas_erro(401),
+)
+async def painel(session: SessionDep) -> PainelResponse:
+    return await TrabalhoService(session).painel()
+
+
+@router_admin.get(
+    "",
+    response_model=Pagina[TrabalhoAdminResumoResponse],
+    summary="Listar trabalhos da área restrita",
+    description="Inclui ocultos. `q` procura em título ou autoria. Do mais recente cadastro ao mais antigo.",
+    responses=respostas_erro(401, 422),
+)
+async def listar_trabalhos_admin(
+    session: SessionDep,
+    paginacao: Annotated[ParametrosPaginacao, Depends()],
+    q: Annotated[str | None, Query(max_length=200, description="Título ou autoria.")] = None,
+    situacao: Annotated[Situacao, Query(description="Situação de publicação.")] = Situacao.todos,
+    sem_coordenadas: Annotated[bool, Query(description="Só trabalhos sem coordenadas.")] = False,
+) -> Pagina[TrabalhoAdminResumoResponse]:
+    return await TrabalhoService(session).listar_admin(q, situacao, sem_coordenadas, paginacao)
+
+
 @router_admin.post(
     "",
     response_model=TrabalhoAdminResponse,
@@ -114,3 +160,38 @@ async def cadastrar_trabalho(dados: TrabalhoCreate, session: SessionDep, respons
 )
 async def obter_trabalho_admin(trabalho_id: UUID, session: SessionDep) -> TrabalhoAdminResponse:
     return await TrabalhoService(session).obter_admin(trabalho_id)
+
+
+@router_admin.put(
+    "/{trabalho_id}",
+    response_model=TrabalhoAdminResponse,
+    summary="Salvar a edição de um trabalho",
+    description="Substitui todos os campos. A visibilidade não muda. Vale a última gravação.",
+    responses=respostas_erro(401, 404, 422),
+)
+async def editar_trabalho(trabalho_id: UUID, dados: TrabalhoUpdate, session: SessionDep) -> TrabalhoAdminResponse:
+    return await TrabalhoService(session).editar(trabalho_id, dados)
+
+
+@router_admin.patch(
+    "/{trabalho_id}/visibilidade",
+    response_model=TrabalhoAdminResponse,
+    summary="Ocultar ou mostrar um trabalho",
+    description="Trabalho oculto some da consulta pública, das buscas e das contagens. `atualizado_em` não muda.",
+    responses=respostas_erro(401, 404, 422),
+)
+async def alterar_visibilidade(
+    trabalho_id: UUID, dados: VisibilidadeUpdate, session: SessionDep
+) -> TrabalhoAdminResponse:
+    return await TrabalhoService(session).alterar_visibilidade(trabalho_id, dados.visivel)
+
+
+@router_admin.delete(
+    "/{trabalho_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Excluir um trabalho",
+    description="Exclusão definitiva, com o PDF do trabalho.",
+    responses=respostas_erro(401, 404, 422),
+)
+async def excluir_trabalho(trabalho_id: UUID, session: SessionDep) -> None:
+    await TrabalhoService(session).excluir(trabalho_id)

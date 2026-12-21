@@ -37,12 +37,14 @@ def _frase(texto: str) -> str:
 
 
 def referencia_trabalho(
-    autores: list[str], titulo: str, ano: int, natureza: str, tipo_nome: str, link: str, acesso_em: date
+    autores: list[str], titulo: str, ano: int, natureza: str, tipo_nome: str, link: str | None, acesso_em: date
 ) -> Referencia:
     inicio = f"{_frase(_autoria(autores))} {_frase(titulo)} {ano}."
     if natureza == "dissertacao":
         texto = f"{inicio} {_DISSERTACAO}, {ano}."
     else:
-        acesso = f"{acesso_em.day} {_MESES[acesso_em.month - 1]} {acesso_em.year}"
-        texto = f"{inicio} {_frase(tipo_nome)} Disponível em: <{link}>. Acesso em: {acesso}."
+        texto = f"{inicio} {_frase(tipo_nome)}"
+        if link:
+            acesso = f"{acesso_em.day} {_MESES[acesso_em.month - 1]} {acesso_em.year}"
+            texto += f" Disponível em: <{link}>. Acesso em: {acesso}."
     return Referencia(texto=texto, destaque=titulo)

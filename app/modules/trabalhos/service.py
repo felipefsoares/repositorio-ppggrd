@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,16 +20,22 @@ from app.modules.trabalhos.repository import LinhaResumo, TrabalhoRepository
 from app.modules.trabalhos.schemas import (
     FUSO,
     ArquivoTrabalhoResponse,
+    FiltrosResponse,
     FonteResponse,
+    OpcaoFiltroResponse,
+    PainelResponse,
     ReferenciaResponse,
     SemelhantesResponse,
+    Situacao,
     TrabalhoAdminResponse,
+    TrabalhoAdminResumoResponse,
     TrabalhoCreate,
     TrabalhoResponse,
     TrabalhoResumoResponse,
+    TrabalhoUpdate,
 )
 from app.shared.busca import Ordem, ParametrosBusca, tem_termo_positivo
-from app.shared.pagination import CriterioResponse, PaginaBusca, ParametrosPaginacao
+from app.shared.pagination import CriterioResponse, Pagina, PaginaBusca, ParametrosPaginacao
 from app.shared.referencia import referencia_trabalho
 
 
@@ -98,7 +104,9 @@ class TrabalhoService:
         self.classificacoes = ClassificacaoService(session)
         self.produtos = ProdutoService(session)
 
-    async def conferir_referencias(self, dados: TrabalhoCreate) -> tuple[list[ErroCampo], LocalEstudo | None]:
+    async def conferir_referencias(
+        self, dados: TrabalhoCreate, ignorar_trabalho_id: UUID | None = None
+    ) -> tuple[list[ErroCampo], LocalEstudo | None]:
         """Aponta cada id inexistente no próprio campo e devolve o local, para herdar coordenadas."""
         orientadores = [("orientador_id", dados.orientador_id)]
         if dados.coorientador_id:
@@ -117,7 +125,7 @@ class TrabalhoService:
         ]
         erros: list[ErroCampo] = []
         erro_arquivo = await self.produtos.conferir_arquivo(
-            dados.arquivo_id, FinalidadeArquivo.documento_pdf, "arquivo_id"
+            dados.arquivo_id, FinalidadeArquivo.documento_pdf, "arquivo_id", ignorar_trabalho_id
         )
         if erro_arquivo:
             erros.append(erro_arquivo)
@@ -133,25 +141,113 @@ class TrabalhoService:
                 local = cast("LocalEstudo | None", existentes.get(dados.local_id))
         return erros, local
 
+    @staticmethod
+    def _valores(dados: TrabalhoCreate, local: LocalEstudo) -> dict[str, Any]:
+        """Colunas do trabalho; sem coordenadas próprias, herda as do local."""
+        latitude, longitude = _decimal(dados.latitude), _decimal(dados.longitude)
+        if latitude is None:
+            latitude, longitude = local.latitude, local.longitude
+        valores = dados.model_dump(exclude={"latitude", "longitude", "tematicas_secundarias_ids"})
+        return {**valores, "latitude": latitude, "longitude": longitude}
+
     async def cadastrar(self, dados: TrabalhoCreate) -> TrabalhoAdminResponse:
         erros, local = await self.conferir_referencias(dados)
         if erros or local is None:
             raise ValidacaoError(erros)
-        latitude, longitude = _decimal(dados.latitude), _decimal(dados.longitude)
-        if latitude is None:
-            latitude, longitude = local.latitude, local.longitude
         agora = datetime.now(UTC)
-        trabalho = Trabalho(
-            **dados.model_dump(exclude={"latitude", "longitude", "tematicas_secundarias_ids"}),
-            latitude=latitude,
-            longitude=longitude,
-            visivel=True,
-            criado_em=agora,
-            atualizado_em=agora,
-        )
+        trabalho = Trabalho(**self._valores(dados, local), visivel=True, criado_em=agora, atualizado_em=agora)
         await self.repository.incluir(trabalho, dados.tematicas_secundarias_ids)
         await self.session.commit()
         return await self.obter_admin(trabalho.id)
+
+    async def editar(self, trabalho_id: UUID, dados: TrabalhoUpdate) -> TrabalhoAdminResponse:
+        trabalho = await self.repository.obter_para_edicao(trabalho_id)
+        if trabalho is None:
+            raise NaoEncontradoError("Trabalho não encontrado.")
+        erros, local = await self.conferir_referencias(dados, ignorar_trabalho_id=trabalho_id)
+        if erros or local is None:
+            raise ValidacaoError(erros)
+        arquivo_anterior = trabalho.arquivo_id
+        await self.repository.atualizar(
+            trabalho_id, {**self._valores(dados, local), "atualizado_em": datetime.now(UTC)}
+        )
+        await self.repository.substituir_secundarias(trabalho_id, dados.tematicas_secundarias_ids)
+        await self.session.commit()
+        if arquivo_anterior is not None and arquivo_anterior != dados.arquivo_id:
+            await self._descartar_arquivos([arquivo_anterior])
+        return await self.obter_admin(trabalho_id)
+
+    async def alterar_visibilidade(self, trabalho_id: UUID, visivel: bool) -> TrabalhoAdminResponse:
+        """Ocultar e mostrar não mudam `atualizado_em`."""
+        if await self.repository.obter_admin(trabalho_id) is None:
+            raise NaoEncontradoError("Trabalho não encontrado.")
+        await self.repository.atualizar(trabalho_id, {"visivel": visivel})
+        await self.session.commit()
+        return await self.obter_admin(trabalho_id)
+
+    async def excluir(self, trabalho_id: UUID) -> None:
+        trabalho = await self.repository.obter_para_edicao(trabalho_id)
+        if trabalho is None:
+            raise NaoEncontradoError("Trabalho não encontrado.")
+        arquivos = [trabalho.arquivo_id] if trabalho.arquivo_id is not None else []
+        await self.repository.excluir(trabalho_id)
+        await self.session.commit()
+        await self._descartar_arquivos(arquivos)
+
+    async def _descartar_arquivos(self, arquivos_ids: list[UUID]) -> None:
+        """Depois do `commit()`: apaga o registro e o arquivo do disco."""
+        await self.produtos.arquivos.excluir_arquivos(arquivos_ids)
+        await self.session.commit()
+        await storage.remover(arquivos_ids)
+
+    async def listar_admin(
+        self, q: str | None, situacao: Situacao, sem_coordenadas: bool, paginacao: ParametrosPaginacao
+    ) -> Pagina[TrabalhoAdminResumoResponse]:
+        trabalhos, total = await self.repository.listar_admin(
+            q, situacao, sem_coordenadas, paginacao.offset, paginacao.tamanho
+        )
+        return Pagina[TrabalhoAdminResumoResponse](
+            itens=[
+                TrabalhoAdminResumoResponse(
+                    id=trabalho.id,
+                    titulo=trabalho.titulo,
+                    autores=trabalho.autores,
+                    ano=trabalho.ano,
+                    tipo_producao=_item(trabalho.tipo_producao),
+                    visivel=trabalho.visivel,
+                    sem_coordenadas=trabalho.latitude is None,
+                    atualizado_em=trabalho.atualizado_em,
+                )
+                for trabalho in trabalhos
+            ],
+            total=total,
+            pagina=paginacao.pagina,
+            tamanho=paginacao.tamanho,
+        )
+
+    async def painel(self) -> PainelResponse:
+        publicados, ocultos, sem_coordenadas = await self.repository.totais_painel()
+        return PainelResponse(publicados=publicados, ocultos=ocultos, sem_coordenadas=sem_coordenadas)
+
+    async def filtros(self, parametros: ParametrosBusca) -> FiltrosResponse:
+        contados = await self.repository.contar_filtros(parametros)
+
+        def opcoes(grupo: str) -> list[OpcaoFiltroResponse]:
+            return [
+                OpcaoFiltroResponse(valor=opcao.valor, rotulo=opcao.rotulo, quantidade=opcao.quantidade)
+                for opcao in contados.grupos[grupo]
+            ]
+
+        return FiltrosResponse(
+            ano=opcoes("ano"),
+            tipo_producao=opcoes("tipo_producao"),
+            tematica=opcoes("tematica"),
+            linha_pesquisa=opcoes("linha_pesquisa"),
+            orientador=opcoes("orientador"),
+            local=opcoes("local"),
+            tipo_produto=opcoes("tipo_produto"),
+            com_produto=contados.com_produto,
+        )
 
     async def obter_admin(self, trabalho_id: UUID) -> TrabalhoAdminResponse:
         trabalho = await self.repository.obter_admin(trabalho_id)
@@ -207,11 +303,6 @@ class TrabalhoService:
         if ordem is Ordem.relevancia and not tem_termo_positivo(parametros):
             ordem = Ordem.recentes
         linhas, total = await self.repository.buscar(parametros, ordem, paginacao.offset, paginacao.tamanho)
-        filtros = {
-            "tematica_id": parametros.tematica_id,
-            "local_id": parametros.local_id,
-            "orientador_id": parametros.orientador_id,
-        }
         return PaginaBusca[TrabalhoResumoResponse](
             itens=[_resumo(linha) for linha in linhas],
             total=total,
@@ -221,7 +312,7 @@ class TrabalhoService:
                 CriterioResponse(operador=criterio.operador, campo=criterio.campo, termo=criterio.termo)
                 for criterio in parametros.criterios
             ],
-            filtros={nome: valor for nome, valor in filtros.items() if valor},
+            filtros=parametros.filtros_aplicados(),
         )
 
     async def obter_publico(self, trabalho_id: UUID) -> TrabalhoResponse:

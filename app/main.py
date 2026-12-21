@@ -9,6 +9,7 @@ from app.modules.contas.router import router as contas_router
 from app.modules.produtos.router import router_admin as arquivos_admin_router
 from app.modules.trabalhos.router import router as trabalhos_router
 from app.modules.trabalhos.router import router_admin as trabalhos_admin_router
+from app.modules.trabalhos.router import router_painel as painel_admin_router
 
 PREFIXO_API = "/api/v1"
 
@@ -34,3 +35,4 @@ app.include_router(listas_admin_router, prefix=PREFIXO_API)
 app.include_router(trabalhos_router, prefix=PREFIXO_API)
 app.include_router(trabalhos_admin_router, prefix=PREFIXO_API)
 app.include_router(arquivos_admin_router, prefix=PREFIXO_API)
+app.include_router(painel_admin_router, prefix=PREFIXO_API)

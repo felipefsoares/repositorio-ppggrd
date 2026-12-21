@@ -416,8 +416,8 @@ Entre parênteses está o requisito de origem. "Público" indica o que dispensa 
 
 - A descrição do produto é obrigatória no documento e opcional no protótipo: adotada como obrigatória.
 - A versão é opcional na tabela do documento, mas o RF-28 a pede para executável: obrigatória só nesse tipo.
-- O protótipo mostra uma pendência "sem link do texto completo", mas exige esse link no cadastro: o link é
-  obrigatório e essa pendência não existe.
+- O link do texto completo é opcional (decisão posterior): se informado, deve iniciar por `https://`. Sem ele, a
+  referência de trabalhos que não são dissertação omite "Disponível em" e "Acesso em".
 - O protótipo mostra orientadores em uma seleção, mas o RF-22 não os inclui nas listas: foi criada uma sexta lista,
   "Orientadores", que as telas ainda precisam prever.
 - O RF-07 não cita linha de pesquisa, mas as decisões de 16/12/2026 a incluem nos filtros: foi incluída.

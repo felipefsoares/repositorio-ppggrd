@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import StrEnum
 from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -33,7 +34,7 @@ class TrabalhoCreate(SchemaBase):
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180, validate_default=True)
     resumo: str = Field(min_length=1, description="Até 300 palavras.")
-    link_texto_completo: str = Field(description="Inicia por https://.")
+    link_texto_completo: str | None = Field(default=None, description="Opcional. Inicia por https://.")
     arquivo_id: UUID = Field(description="PDF do trabalho, enviado antes em POST /admin/arquivos (documento_pdf).")
     problema: str | None = None
     objetivos: str | None = None
@@ -89,7 +90,10 @@ class TrabalhoCreate(SchemaBase):
 
     @field_validator("link_texto_completo")
     @classmethod
-    def _link_https(cls, valor: str) -> str:
+    def _link_https(cls, valor: str | None) -> str | None:
+        valor = (valor or "").strip() or None
+        if valor is None:
+            return None
         if not valor.startswith("https://") or len(valor) == len("https://"):
             raise ValueError("Informe um endereço iniciado por https://.")
         return valor
@@ -98,6 +102,20 @@ class TrabalhoCreate(SchemaBase):
     @classmethod
     def _vazio_vira_nulo(cls, valor: str | None) -> str | None:
         return valor or None
+
+
+class TrabalhoUpdate(TrabalhoCreate):
+    """Edição completa: os mesmos campos e validadores do cadastro."""
+
+
+class VisibilidadeUpdate(SchemaBase):
+    visivel: bool
+
+
+class Situacao(StrEnum):
+    todos = "todos"
+    visiveis = "visiveis"
+    ocultos = "ocultos"
 
 
 class TrabalhoAdminResponse(SchemaBase):
@@ -123,7 +141,7 @@ class TrabalhoAdminResponse(SchemaBase):
     latitude: float | None
     longitude: float | None
     resumo: str
-    link_texto_completo: str
+    link_texto_completo: str | None
     arquivo_id: UUID | None
     arquivo: ArquivoResponse | None
     problema: str | None
@@ -147,6 +165,40 @@ class TrabalhoResumoResponse(SchemaBase):
     quantidade_produtos: int
 
 
+class TrabalhoAdminResumoResponse(SchemaBase):
+    id: UUID
+    titulo: str
+    autores: list[str]
+    ano: int
+    tipo_producao: ItemPublicoResponse
+    visivel: bool
+    sem_coordenadas: bool
+    atualizado_em: datetime
+
+
+class PainelResponse(SchemaBase):
+    publicados: int
+    ocultos: int
+    sem_coordenadas: int
+
+
+class OpcaoFiltroResponse(SchemaBase):
+    valor: str
+    rotulo: str
+    quantidade: int
+
+
+class FiltrosResponse(SchemaBase):
+    ano: list[OpcaoFiltroResponse]
+    tipo_producao: list[OpcaoFiltroResponse]
+    tematica: list[OpcaoFiltroResponse]
+    linha_pesquisa: list[OpcaoFiltroResponse]
+    orientador: list[OpcaoFiltroResponse]
+    local: list[OpcaoFiltroResponse]
+    tipo_produto: list[OpcaoFiltroResponse]
+    com_produto: int
+
+
 class ArquivoTrabalhoResponse(SchemaBase):
     """PDF do trabalho, como a página pública o apresenta."""
 
@@ -159,7 +211,7 @@ class ArquivoTrabalhoResponse(SchemaBase):
 class FonteResponse(SchemaBase):
     programa: str = "PPGGRD/UFPA"
     autores: list[str]
-    link: str
+    link: str | None
     cadastrado_em: datetime
     atualizado_em: datetime
 
@@ -193,7 +245,7 @@ class TrabalhoResponse(SchemaBase):
     longitude: float | None
     palavras_chave: list[str]
     resumo: str
-    link_texto_completo: str
+    link_texto_completo: str | None
     arquivo: ArquivoTrabalhoResponse | None
     problema: str | None
     objetivos: str | None
