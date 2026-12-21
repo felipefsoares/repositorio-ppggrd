@@ -28,7 +28,7 @@ from app.shared.base_model import Base, UUIDPk
 
 if TYPE_CHECKING:
     from app.modules.classificacoes.models import LinhaPesquisa, LocalEstudo, Orientador, Tematica, TipoProducao
-    from app.modules.produtos.models import Produto
+    from app.modules.produtos.models import Arquivo, Produto
 
 # Temáticas secundárias do trabalho. A principal fica em trabalhos.tematica_principal_id e não entra aqui.
 trabalho_tematicas = Table(
@@ -67,6 +67,8 @@ class Trabalho(Base, UUIDPk):
     palavras_chave: Mapped[list[str]] = mapped_column(ARRAY(Text))
     resumo: Mapped[str] = mapped_column(Text)
     link_texto_completo: Mapped[str] = mapped_column(Text)
+    # PDF do trabalho. Opcional só no banco, por causa de trabalhos anteriores a este campo; a API o exige.
+    arquivo_id: Mapped[UUID | None] = mapped_column(ForeignKey("arquivos.id", ondelete="RESTRICT"), unique=True)
 
     tipo_producao_id: Mapped[UUID] = mapped_column(ForeignKey("tipos_producao.id", ondelete="RESTRICT"), index=True)
     linha_pesquisa_id: Mapped[UUID] = mapped_column(ForeignKey("linhas_pesquisa.id", ondelete="RESTRICT"), index=True)
@@ -89,6 +91,7 @@ class Trabalho(Base, UUIDPk):
 
     busca: Mapped[str] = mapped_column(TSVECTOR, Computed(_BUSCA_TRABALHO, persisted=True), deferred=True)
 
+    arquivo: Mapped[Arquivo | None] = relationship(lazy="raise")
     tipo_producao: Mapped[TipoProducao] = relationship(lazy="raise")
     linha_pesquisa: Mapped[LinhaPesquisa] = relationship(lazy="raise")
     local: Mapped[LocalEstudo] = relationship(lazy="raise")

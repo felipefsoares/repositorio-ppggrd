@@ -75,6 +75,7 @@ secundárias; para tipos de produto, os produtos.
 | palavras_chave | TEXT[] | 3 a 6, sem repetição |
 | resumo | TEXT | Até 300 palavras |
 | link_texto_completo | TEXT | Inicia por `https://` |
+| arquivo_id | UUID | FK para `arquivos`, única; PDF do trabalho (finalidade `documento_pdf`). Obrigatório na API; opcional no banco, por trabalhos anteriores ao campo (`0003_pdf_do_trabalho`) |
 | tipo_producao_id, linha_pesquisa_id, local_id, orientador_id, tematica_principal_id | UUID | FK |
 | coorientador_id | UUID | FK, opcional; diferente de `orientador_id` |
 | latitude, longitude | NUMERIC(9,6) | Opcionais, em par; -90 a 90 e -180 a 180 |

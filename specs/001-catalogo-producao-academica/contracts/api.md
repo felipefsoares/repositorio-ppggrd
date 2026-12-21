@@ -16,6 +16,7 @@ São os únicos sem JWT (FR-002). Nenhum considera trabalhos ocultos ou seus pro
 | `GET /trabalhos` | Buscar trabalhos | 200 `PaginaBusca[TrabalhoResumoResponse]` | FR-022 a FR-031 |
 | `GET /trabalhos/filtros` | Opções de filtro com contagem | 200 `FiltrosResponse` | FR-027, FR-028 |
 | `GET /trabalhos/{id}` | Página do trabalho | 200 `TrabalhoResponse` | FR-032 a FR-036, FR-049 |
+| `GET /trabalhos/{id}/arquivo` | PDF do trabalho; `?exibir=true` abre no navegador; aceita `Range` | 200 ou 206, `application/pdf` | FR-007 |
 | `GET /tematicas` | Todas as temáticas com contagem, inclusive zero | 200 `list[TematicaContagemResponse]` | FR-037 |
 | `GET /mapa` | Locais com posição, quantidade e temática mais frequente | 200 `list[LocalMapaResponse]` | FR-038 |
 | `GET /listas/{lista}` | Valores de uma lista (`id`, `nome`) | 200 `list[ItemPublicoResponse]` | FR-002 |
@@ -47,7 +48,8 @@ Exigem `Authorization: Bearer <token>` de conta ativa.
 | `DELETE /admin/listas/{lista}/{id}` | Excluir item sem uso | 204 | FR-020 |
 | `POST /admin/arquivos` | Enviar (`multipart`: `finalidade`, `arquivo`) | 201 `ArquivoResponse` | FR-043, FR-046 |
 
-Um arquivo que não for associado a um produto em 24 horas é removido.
+O PDF do trabalho é enviado aqui primeiro, com `finalidade=documento_pdf`; o `id` devolvido vai em `arquivo_id` no
+cadastro do trabalho. Um arquivo que não for associado a um trabalho ou produto em 24 horas é removido.
 
 ## Parâmetros de busca
 
@@ -109,6 +111,7 @@ opções com ao menos um resultado e as já selecionadas.
   "longitude": null,
   "resumo": "…",
   "link_texto_completo": "https://repositorio.ufpa.br/handle/exemplo",
+  "arquivo_id": "uuid",
   "problema": null, "objetivos": null, "resultados": null, "relevancia": null,
   "produtos": [{
     "regra": "documento_pdf",

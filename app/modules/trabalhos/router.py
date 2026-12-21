@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi.responses import FileResponse
 
 from app.core.exceptions import respostas_erro
 from app.modules.trabalhos.schemas import (
@@ -63,6 +64,31 @@ async def buscar_trabalhos(
 )
 async def obter_trabalho(trabalho_id: UUID, session: SessionDep) -> TrabalhoResponse:
     return await TrabalhoService(session).obter_publico(trabalho_id)
+
+
+@router.get(
+    "/{trabalho_id}/arquivo",
+    response_class=FileResponse,
+    summary="PDF do trabalho",
+    description=(
+        "Endpoint público. Baixa o PDF do trabalho; com `exibir=true` o navegador o abre na própria página. "
+        "Aceita `Range`. Trabalho oculto responde 404."
+    ),
+    responses={**respostas_erro(404, 422), 200: {"content": {"application/pdf": {}}, "description": "O PDF."}},
+)
+async def baixar_arquivo_do_trabalho(
+    trabalho_id: UUID,
+    session: SessionDep,
+    exibir: Annotated[bool, Query(description="Abrir no navegador em vez de baixar.")] = False,
+) -> FileResponse:
+    arquivo = await TrabalhoService(session).obter_arquivo_publico(trabalho_id)
+    return FileResponse(
+        arquivo.caminho,
+        media_type=arquivo.tipo_mime,
+        filename=arquivo.nome,
+        content_disposition_type="inline" if exibir else "attachment",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router_admin.post(

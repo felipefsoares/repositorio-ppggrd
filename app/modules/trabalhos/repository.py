@@ -23,6 +23,7 @@ _CARGA_COMPLETA = (
     selectinload(Trabalho.coorientador),
     selectinload(Trabalho.linha_pesquisa),
     selectinload(Trabalho.tematicas_secundarias),
+    selectinload(Trabalho.arquivo),
 )
 _QUANTIDADE_PRODUTOS = (
     select(func.count(Produto.id)).where(Produto.trabalho_id == Trabalho.id).correlate(Trabalho).scalar_subquery()

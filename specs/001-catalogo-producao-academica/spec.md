@@ -267,7 +267,8 @@ Entre parênteses está o requisito de origem. "Público" indica o que dispensa 
 - **FR-006**: A equipe MUST poder cadastrar, editar e excluir trabalhos com todos os campos do modelo de dados, a
   qualquer momento e sem limite de quantidade (RF-21, RF-26).
 - **FR-007**: O sistema MUST exigir título, autoria (um ou mais nomes), orientação, ano, tipo de produção, linha
-  de pesquisa, temática principal, palavras-chave, local de estudo, resumo e link do texto completo (RF-23).
+  de pesquisa, temática principal, palavras-chave, local de estudo, resumo, link do texto completo e o arquivo PDF do trabalho (RF-23). O PDF é enviado antes, em PDF de até 50 MB, e
+  oferecido ao público para leitura e download.
 - **FR-008**: Coorientação, temáticas secundárias, coordenadas e os quatro textos em linguagem acessível (problema,
   objetivos, principais resultados e relevância) MUST ser opcionais.
 - **FR-009**: O sistema MUST validar: ano entre 2016 e o ano corrente; 3 a 6 palavras-chave; resumo de até 300

@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from pydantic import Field, ValidationInfo, field_validator
 
 from app.modules.classificacoes.schemas import ItemPublicoResponse
+from app.modules.produtos.schemas import ArquivoResponse
 from app.shared.base_schema import SchemaBase
 
 ANO_MINIMO = 2016
@@ -33,6 +34,7 @@ class TrabalhoCreate(SchemaBase):
     longitude: float | None = Field(default=None, ge=-180, le=180, validate_default=True)
     resumo: str = Field(min_length=1, description="Até 300 palavras.")
     link_texto_completo: str = Field(description="Inicia por https://.")
+    arquivo_id: UUID = Field(description="PDF do trabalho, enviado antes em POST /admin/arquivos (documento_pdf).")
     problema: str | None = None
     objetivos: str | None = None
     resultados: str | None = None
@@ -122,6 +124,8 @@ class TrabalhoAdminResponse(SchemaBase):
     longitude: float | None
     resumo: str
     link_texto_completo: str
+    arquivo_id: UUID | None
+    arquivo: ArquivoResponse | None
     problema: str | None
     objetivos: str | None
     resultados: str | None
@@ -141,6 +145,15 @@ class TrabalhoResumoResponse(SchemaBase):
     tematica_principal: ItemPublicoResponse
     local: ItemPublicoResponse
     quantidade_produtos: int
+
+
+class ArquivoTrabalhoResponse(SchemaBase):
+    """PDF do trabalho, como a página pública o apresenta."""
+
+    nome: str
+    formato: str
+    tamanho_bytes: int
+    url: str
 
 
 class FonteResponse(SchemaBase):
@@ -181,6 +194,7 @@ class TrabalhoResponse(SchemaBase):
     palavras_chave: list[str]
     resumo: str
     link_texto_completo: str
+    arquivo: ArquivoTrabalhoResponse | None
     problema: str | None
     objetivos: str | None
     resultados: str | None

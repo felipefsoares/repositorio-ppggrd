@@ -1,18 +1,25 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import storage
 from app.core.exceptions import ErroCampo, NaoEncontradoError, ValidacaoError
 from app.modules.classificacoes.models import ItemLista, LocalEstudo
 from app.modules.classificacoes.schemas import ItemPublicoResponse, Lista
 from app.modules.classificacoes.service import ClassificacaoService
+from app.modules.produtos.models import Arquivo, FinalidadeArquivo
+from app.modules.produtos.schemas import ArquivoResponse
+from app.modules.produtos.service import ProdutoService
 from app.modules.trabalhos.models import Trabalho
 from app.modules.trabalhos.repository import LinhaResumo, TrabalhoRepository
 from app.modules.trabalhos.schemas import (
     FUSO,
+    ArquivoTrabalhoResponse,
     FonteResponse,
     ReferenciaResponse,
     SemelhantesResponse,
@@ -38,6 +45,30 @@ def _decimal(valor: float | None) -> Decimal | None:
     return None if valor is None else Decimal(str(round(valor, 6)))
 
 
+def _arquivo_admin(arquivo: Arquivo | None) -> ArquivoResponse | None:
+    if arquivo is None:
+        return None
+    return ArquivoResponse(
+        id=arquivo.id,
+        finalidade=arquivo.finalidade,
+        nome=arquivo.nome_original,
+        formato=arquivo.formato,
+        tamanho_bytes=arquivo.tamanho_bytes,
+        sha256=arquivo.sha256,
+    )
+
+
+def _arquivo_publico(trabalho: Trabalho) -> ArquivoTrabalhoResponse | None:
+    if trabalho.arquivo is None:
+        return None
+    return ArquivoTrabalhoResponse(
+        nome=trabalho.arquivo.nome_original,
+        formato=trabalho.arquivo.formato,
+        tamanho_bytes=trabalho.arquivo.tamanho_bytes,
+        url=f"/api/v1/trabalhos/{trabalho.id}/arquivo",
+    )
+
+
 def _resumo(linha: LinhaResumo) -> TrabalhoResumoResponse:
     trabalho = linha.trabalho
     return TrabalhoResumoResponse(
@@ -53,11 +84,19 @@ def _resumo(linha: LinhaResumo) -> TrabalhoResumoResponse:
     )
 
 
+@dataclass(frozen=True)
+class ArquivoParaEnvio:
+    caminho: Path
+    nome: str
+    tipo_mime: str
+
+
 class TrabalhoService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repository = TrabalhoRepository(session)
         self.classificacoes = ClassificacaoService(session)
+        self.produtos = ProdutoService(session)
 
     async def conferir_referencias(self, dados: TrabalhoCreate) -> tuple[list[ErroCampo], LocalEstudo | None]:
         """Aponta cada id inexistente no próprio campo e devolve o local, para herdar coordenadas."""
@@ -77,6 +116,11 @@ class TrabalhoService:
             (Lista.locais, [("local_id", dados.local_id)]),
         ]
         erros: list[ErroCampo] = []
+        erro_arquivo = await self.produtos.conferir_arquivo(
+            dados.arquivo_id, FinalidadeArquivo.documento_pdf, "arquivo_id"
+        )
+        if erro_arquivo:
+            erros.append(erro_arquivo)
         local: LocalEstudo | None = None
         for lista, campos in referencias:
             existentes = await self.classificacoes.obter_existentes(lista, [item_id for _, item_id in campos])
@@ -137,6 +181,8 @@ class TrabalhoService:
             longitude=_numero(trabalho.longitude),
             resumo=trabalho.resumo,
             link_texto_completo=trabalho.link_texto_completo,
+            arquivo_id=trabalho.arquivo_id,
+            arquivo=_arquivo_admin(trabalho.arquivo),
             problema=trabalho.problema,
             objetivos=trabalho.objetivos,
             resultados=trabalho.resultados,
@@ -145,6 +191,14 @@ class TrabalhoService:
             criado_em=trabalho.criado_em,
             atualizado_em=trabalho.atualizado_em,
         )
+
+    async def obter_arquivo_publico(self, trabalho_id: UUID) -> ArquivoParaEnvio:
+        """PDF de um trabalho visível; oculto, inexistente ou sem PDF respondem o mesmo 404."""
+        trabalho = await self.repository.obter_publico(trabalho_id)
+        if trabalho is None or trabalho.arquivo is None:
+            raise NaoEncontradoError("Trabalho não encontrado.")
+        arquivo = trabalho.arquivo
+        return ArquivoParaEnvio(storage.caminho(arquivo.id), arquivo.nome_original, arquivo.tipo_mime)
 
     async def buscar(
         self, parametros: ParametrosBusca, paginacao: ParametrosPaginacao
@@ -203,6 +257,7 @@ class TrabalhoService:
             palavras_chave=trabalho.palavras_chave,
             resumo=trabalho.resumo,
             link_texto_completo=trabalho.link_texto_completo,
+            arquivo=_arquivo_publico(trabalho),
             problema=trabalho.problema,
             objetivos=trabalho.objetivos,
             resultados=trabalho.resultados,
