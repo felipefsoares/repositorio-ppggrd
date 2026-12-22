@@ -48,3 +48,12 @@ def referencia_trabalho(
             acesso = f"{acesso_em.day} {_MESES[acesso_em.month - 1]} {acesso_em.year}"
             texto += f" Disponível em: <{link}>. Acesso em: {acesso}."
     return Referencia(texto=texto, destaque=titulo)
+
+
+def referencia_produto(autores: list[str], nome: str, versao: str | None, ano: int, tipo_nome: str) -> Referencia:
+    """Referência do produto: sem data própria, vale o ano do trabalho."""
+    partes = [_frase(_autoria(autores)), _frase(nome)]
+    if versao:
+        partes.append(_frase(f"Versão {versao}"))
+    partes += [f"Belém: PPGGRD/UFPA, {ano}.", _frase(tipo_nome)]
+    return Referencia(texto=" ".join(partes), destaque=nome)

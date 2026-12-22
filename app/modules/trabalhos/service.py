@@ -13,7 +13,7 @@ from app.modules.classificacoes.models import ItemLista, LocalEstudo
 from app.modules.classificacoes.schemas import ItemPublicoResponse, Lista
 from app.modules.classificacoes.service import ClassificacaoService
 from app.modules.produtos.models import Arquivo, FinalidadeArquivo
-from app.modules.produtos.schemas import ArquivoResponse
+from app.modules.produtos.schemas import ArquivoResponse, ReferenciaResponse
 from app.modules.produtos.service import ProdutoService
 from app.modules.trabalhos.models import Trabalho
 from app.modules.trabalhos.repository import LinhaResumo, TrabalhoRepository
@@ -22,13 +22,17 @@ from app.modules.trabalhos.schemas import (
     ArquivoTrabalhoResponse,
     FiltrosResponse,
     FonteResponse,
+    InicioResponse,
+    LocalMapaResponse,
     OpcaoFiltroResponse,
     PainelResponse,
-    ReferenciaResponse,
     SemelhantesResponse,
     Situacao,
+    TematicaContagemResponse,
+    TematicaFrequenteResponse,
     TrabalhoAdminResponse,
     TrabalhoAdminResumoResponse,
+    TrabalhoBase,
     TrabalhoCreate,
     TrabalhoResponse,
     TrabalhoResumoResponse,
@@ -105,7 +109,7 @@ class TrabalhoService:
         self.produtos = ProdutoService(session)
 
     async def conferir_referencias(
-        self, dados: TrabalhoCreate, ignorar_trabalho_id: UUID | None = None
+        self, dados: TrabalhoBase, ignorar_trabalho_id: UUID | None = None
     ) -> tuple[list[ErroCampo], LocalEstudo | None]:
         """Aponta cada id inexistente no próprio campo e devolve o local, para herdar coordenadas."""
         orientadores = [("orientador_id", dados.orientador_id)]
@@ -142,21 +146,26 @@ class TrabalhoService:
         return erros, local
 
     @staticmethod
-    def _valores(dados: TrabalhoCreate, local: LocalEstudo) -> dict[str, Any]:
+    def _valores(dados: TrabalhoBase, local: LocalEstudo) -> dict[str, Any]:
         """Colunas do trabalho; sem coordenadas próprias, herda as do local."""
         latitude, longitude = _decimal(dados.latitude), _decimal(dados.longitude)
         if latitude is None:
             latitude, longitude = local.latitude, local.longitude
-        valores = dados.model_dump(exclude={"latitude", "longitude", "tematicas_secundarias_ids"})
+        valores = dados.model_dump(exclude={"latitude", "longitude", "tematicas_secundarias_ids", "produtos"})
         return {**valores, "latitude": latitude, "longitude": longitude}
 
     async def cadastrar(self, dados: TrabalhoCreate) -> TrabalhoAdminResponse:
         erros, local = await self.conferir_referencias(dados)
         if erros or local is None:
-            raise ValidacaoError(erros)
+            erros_produtos, _ = await self.produtos.validar_produtos(dados.produtos, None)
+            raise ValidacaoError([*erros, *erros_produtos])
         agora = datetime.now(UTC)
         trabalho = Trabalho(**self._valores(dados, local), visivel=True, criado_em=agora, atualizado_em=agora)
         await self.repository.incluir(trabalho, dados.tematicas_secundarias_ids)
+        erros_produtos, _ = await self.produtos.sincronizar_produtos(trabalho.id, dados.produtos)
+        if erros_produtos:
+            await self.session.rollback()
+            raise ValidacaoError(erros_produtos)
         await self.session.commit()
         return await self.obter_admin(trabalho.id)
 
@@ -166,15 +175,21 @@ class TrabalhoService:
             raise NaoEncontradoError("Trabalho não encontrado.")
         erros, local = await self.conferir_referencias(dados, ignorar_trabalho_id=trabalho_id)
         if erros or local is None:
-            raise ValidacaoError(erros)
+            erros_produtos, _ = await self.produtos.validar_produtos(dados.produtos, trabalho_id)
+            raise ValidacaoError([*erros, *erros_produtos])
         arquivo_anterior = trabalho.arquivo_id
         await self.repository.atualizar(
             trabalho_id, {**self._valores(dados, local), "atualizado_em": datetime.now(UTC)}
         )
         await self.repository.substituir_secundarias(trabalho_id, dados.tematicas_secundarias_ids)
+        erros_produtos, descartados = await self.produtos.sincronizar_produtos(trabalho_id, dados.produtos)
+        if erros_produtos:
+            await self.session.rollback()
+            raise ValidacaoError(erros_produtos)
         await self.session.commit()
         if arquivo_anterior is not None and arquivo_anterior != dados.arquivo_id:
-            await self._descartar_arquivos([arquivo_anterior])
+            descartados.append(arquivo_anterior)
+        await self._descartar_arquivos(descartados)
         return await self.obter_admin(trabalho_id)
 
     async def alterar_visibilidade(self, trabalho_id: UUID, visivel: bool) -> TrabalhoAdminResponse:
@@ -190,12 +205,15 @@ class TrabalhoService:
         if trabalho is None:
             raise NaoEncontradoError("Trabalho não encontrado.")
         arquivos = [trabalho.arquivo_id] if trabalho.arquivo_id is not None else []
+        arquivos += await self.produtos.arquivos_do_trabalho(trabalho_id)
         await self.repository.excluir(trabalho_id)
         await self.session.commit()
         await self._descartar_arquivos(arquivos)
 
     async def _descartar_arquivos(self, arquivos_ids: list[UUID]) -> None:
         """Depois do `commit()`: apaga o registro e o arquivo do disco."""
+        if not arquivos_ids:
+            return
         await self.produtos.arquivos.excluir_arquivos(arquivos_ids)
         await self.session.commit()
         await storage.remover(arquivos_ids)
@@ -279,6 +297,7 @@ class TrabalhoService:
             link_texto_completo=trabalho.link_texto_completo,
             arquivo_id=trabalho.arquivo_id,
             arquivo=_arquivo_admin(trabalho.arquivo),
+            produtos=await self.produtos.listar_admin(trabalho.id),
             problema=trabalho.problema,
             objetivos=trabalho.objetivos,
             resultados=trabalho.resultados,
@@ -313,6 +332,36 @@ class TrabalhoService:
                 for criterio in parametros.criterios
             ],
             filtros=parametros.filtros_aplicados(),
+        )
+
+    async def tematicas(self) -> list[TematicaContagemResponse]:
+        return [
+            TematicaContagemResponse(id=tematica_id, nome=nome, quantidade=quantidade)
+            for tematica_id, nome, quantidade in await self.repository.contar_por_tematica()
+        ]
+
+    async def mapa(self) -> list[LocalMapaResponse]:
+        return [
+            LocalMapaResponse(
+                id=ponto.local_id,
+                nome=ponto.nome,
+                latitude=float(ponto.latitude),
+                longitude=float(ponto.longitude),
+                quantidade=ponto.quantidade,
+                tematica_mais_frequente=TematicaFrequenteResponse(id=ponto.tematica_id, nome=ponto.tematica_nome),
+            )
+            for ponto in await self.repository.pontos_mapa()
+        ]
+
+    async def inicio(self) -> InicioResponse:
+        """A seção de recentes do protótipo mostra 3 cartões."""
+        totais = await self.repository.totais_inicio()
+        recentes = await self.buscar(ParametrosBusca(ordem=Ordem.recentes), ParametrosPaginacao(pagina=1, tamanho=3))
+        return InicioResponse(
+            total_trabalhos=totais.trabalhos,
+            total_dissertacoes=totais.dissertacoes,
+            total_locais=totais.locais,
+            recentes=recentes.itens,
         )
 
     async def obter_publico(self, trabalho_id: UUID) -> TrabalhoResponse:
@@ -363,5 +412,6 @@ class TrabalhoService:
             semelhantes=SemelhantesResponse(
                 tematica=semelhantes.tematica, local=semelhantes.local, orientacao=semelhantes.orientacao
             ),
+            produtos=await self.produtos.resumos_do_trabalho(trabalho.id),
             relacionados=[_resumo(linha) for linha in relacionados],
         )

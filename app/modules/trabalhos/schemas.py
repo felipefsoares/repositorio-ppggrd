@@ -1,13 +1,20 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, ValidationInfo, field_validator
 
 from app.modules.classificacoes.schemas import ItemPublicoResponse
-from app.modules.produtos.schemas import ArquivoResponse
+from app.modules.produtos.schemas import (
+    ArquivoResponse,
+    ProdutoAdminResponse,
+    ProdutoCreate,
+    ProdutoResumoResponse,
+    ProdutoUpdate,
+    ReferenciaResponse,
+)
 from app.shared.base_schema import SchemaBase
 
 ANO_MINIMO = 2016
@@ -17,7 +24,7 @@ FUSO = ZoneInfo("America/Belem")
 TextoObrigatorio = Annotated[str, Field(min_length=1)]
 
 
-class TrabalhoCreate(SchemaBase):
+class TrabalhoBase(SchemaBase):
     """A ordem dos campos importa: cada regra entre campos fica no último campo envolvido (R9)."""
 
     titulo: str = Field(min_length=1, max_length=500)
@@ -104,8 +111,14 @@ class TrabalhoCreate(SchemaBase):
         return valor or None
 
 
-class TrabalhoUpdate(TrabalhoCreate):
-    """Edição completa: os mesmos campos e validadores do cadastro."""
+class TrabalhoCreate(TrabalhoBase):
+    produtos: list[ProdutoCreate] = Field(default_factory=list, description="Produtos do trabalho, validados por tipo.")
+
+
+class TrabalhoUpdate(TrabalhoBase):
+    """Edição completa: os mesmos campos do cadastro. Produto sem `id` é criado; o ausente da lista é removido."""
+
+    produtos: list[ProdutoUpdate] = Field(default_factory=list, description="Produtos do trabalho, validados por tipo.")
 
 
 class VisibilidadeUpdate(SchemaBase):
@@ -148,6 +161,7 @@ class TrabalhoAdminResponse(SchemaBase):
     objetivos: str | None
     resultados: str | None
     relevancia: str | None
+    produtos: list[ProdutoAdminResponse]
     visivel: bool
     criado_em: datetime
     atualizado_em: datetime
@@ -216,11 +230,6 @@ class FonteResponse(SchemaBase):
     atualizado_em: datetime
 
 
-class ReferenciaResponse(SchemaBase):
-    texto: str
-    destaque: str
-
-
 class SemelhantesResponse(SchemaBase):
     """Quantidades que incluem o próprio trabalho, para coincidir com a lista que abrem."""
 
@@ -253,6 +262,33 @@ class TrabalhoResponse(SchemaBase):
     relevancia: str | None
     fonte: FonteResponse
     referencia: ReferenciaResponse
-    produtos: list[dict[str, Any]] = Field(default_factory=list, description="Preenchido com a História 7.")
+    produtos: list[ProdutoResumoResponse]
     semelhantes: SemelhantesResponse
     relacionados: list[TrabalhoResumoResponse]
+
+
+class TematicaContagemResponse(SchemaBase):
+    id: UUID
+    nome: str
+    quantidade: int
+
+
+class TematicaFrequenteResponse(SchemaBase):
+    id: UUID
+    nome: str
+
+
+class LocalMapaResponse(SchemaBase):
+    id: UUID
+    nome: str
+    latitude: float
+    longitude: float
+    quantidade: int
+    tematica_mais_frequente: TematicaFrequenteResponse
+
+
+class InicioResponse(SchemaBase):
+    total_trabalhos: int
+    total_dissertacoes: int
+    total_locais: int
+    recentes: list[TrabalhoResumoResponse]

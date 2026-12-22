@@ -1,5 +1,7 @@
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -31,6 +33,7 @@ from app.modules.classificacoes.models import (
     ItemLista,
     LinhaPesquisa,
     LocalEstudo,
+    NaturezaProducao,
     Orientador,
     Tematica,
     TipoProducao,
@@ -63,6 +66,24 @@ _QUANTIDADE_PRODUTOS = (
 class LinhaResumo:
     trabalho: Trabalho
     quantidade_produtos: int
+
+
+@dataclass(frozen=True)
+class PontoMapa:
+    local_id: UUID
+    nome: str
+    latitude: Decimal
+    longitude: Decimal
+    quantidade: int
+    tematica_id: UUID
+    tematica_nome: str
+
+
+@dataclass(frozen=True)
+class TotaisInicio:
+    trabalhos: int
+    dissertacoes: int
+    locais: int
 
 
 @dataclass(frozen=True)
@@ -404,6 +425,86 @@ class TrabalhoRepository:
                 OpcaoContada(str(item_id), nome, 0) for item_id, nome in await self.session.execute(consulta)
             ]
             grupos[grupo].sort(key=lambda opcao: opcao.rotulo.casefold())
+
+    async def contar_por_tematica(self) -> list[tuple[UUID, str, int]]:
+        """Todas as temáticas, inclusive sem trabalho, contando principal ou secundária de trabalhos visíveis."""
+        pares = union(
+            select(Trabalho.id.label("trabalho_id"), Trabalho.tematica_principal_id.label("tematica_id")).where(
+                condicao_visivel()
+            ),
+            select(trabalho_tematicas.c.trabalho_id, trabalho_tematicas.c.tematica_id)
+            .join(Trabalho, Trabalho.id == trabalho_tematicas.c.trabalho_id)
+            .where(condicao_visivel()),
+        ).subquery()
+        consulta = (
+            select(Tematica.id, Tematica.nome, func.count(pares.c.trabalho_id))
+            .outerjoin(pares, pares.c.tematica_id == Tematica.id)
+            .group_by(Tematica.id, Tematica.nome)
+            .order_by(collate(Tematica.nome, COLLATION), Tematica.id)
+        )
+        return [(linha[0], linha[1], linha[2]) for linha in (await self.session.execute(consulta)).all()]
+
+    async def pontos_mapa(self) -> list[PontoMapa]:
+        """Locais com trabalho visível e com coordenadas. Sem coordenadas no local, vale a do trabalho mais recente."""
+        consulta = (
+            select(
+                Trabalho.local_id,
+                Trabalho.tematica_principal_id,
+                Trabalho.latitude,
+                Trabalho.longitude,
+            )
+            .where(condicao_visivel(), Trabalho.latitude.is_not(None), Trabalho.longitude.is_not(None))
+            .order_by(*_ordenacao(ParametrosBusca(), Ordem.recentes))
+        )
+        trabalhos = (await self.session.execute(consulta)).all()  # do mais recente ao mais antigo
+        if not trabalhos:
+            return []
+        locais = {
+            local.id: local
+            for local in (
+                await self.session.execute(select(LocalEstudo).where(LocalEstudo.id.in_({t[0] for t in trabalhos})))
+            )
+            .scalars()
+            .all()
+        }
+        tematicas = {
+            tematica.id: tematica.nome
+            for tematica in (
+                await self.session.execute(select(Tematica).where(Tematica.id.in_({t[1] for t in trabalhos})))
+            )
+            .scalars()
+            .all()
+        }
+        por_local: dict[UUID, list[Any]] = {}
+        for trabalho in trabalhos:
+            por_local.setdefault(trabalho[0], []).append(trabalho)
+        pontos: list[PontoMapa] = []
+        for local_id, itens in por_local.items():
+            local = locais[local_id]
+            contagem = Counter(item[1] for item in itens)
+            tematica_id = min(contagem, key=lambda tid: (-contagem[tid], tematicas[tid].casefold(), str(tid)))
+            if local.latitude is not None and local.longitude is not None:
+                latitude, longitude = local.latitude, local.longitude
+            else:
+                latitude, longitude = itens[0][2], itens[0][3]
+            pontos.append(
+                PontoMapa(local_id, local.nome, latitude, longitude, len(itens), tematica_id, tematicas[tematica_id])
+            )
+        return sorted(pontos, key=lambda ponto: (ponto.nome.casefold(), str(ponto.local_id)))
+
+    async def totais_inicio(self) -> TotaisInicio:
+        consulta = (
+            select(
+                func.count(),
+                func.count().filter(TipoProducao.natureza == NaturezaProducao.dissertacao),
+                func.count(distinct(Trabalho.local_id)),
+            )
+            .select_from(Trabalho)
+            .join(TipoProducao, TipoProducao.id == Trabalho.tipo_producao_id)
+            .where(condicao_visivel())
+        )
+        trabalhos, dissertacoes, locais = (await self.session.execute(consulta)).one()
+        return TotaisInicio(trabalhos, dissertacoes, locais)
 
     async def obter_para_edicao(self, trabalho_id: UUID) -> Trabalho | None:
         """Bloqueia a linha até o fim da transação; vale a última gravação."""

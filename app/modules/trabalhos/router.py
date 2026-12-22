@@ -7,8 +7,11 @@ from fastapi.responses import FileResponse
 from app.core.exceptions import respostas_erro
 from app.modules.trabalhos.schemas import (
     FiltrosResponse,
+    InicioResponse,
+    LocalMapaResponse,
     PainelResponse,
     Situacao,
+    TematicaContagemResponse,
     TrabalhoAdminResponse,
     TrabalhoAdminResumoResponse,
     TrabalhoCreate,
@@ -30,6 +33,9 @@ router_admin = APIRouter(
     tags=["Trabalhos (área restrita)"],
     dependencies=[Depends(obter_conta_atual)],
 )
+
+# Endpoints públicos de exploração, fora do prefixo `/trabalhos`.
+router_inicio = APIRouter(tags=["Exploração"])
 
 router_painel = APIRouter(
     prefix="/admin/painel",
@@ -71,6 +77,42 @@ async def filtros_de_trabalhos(
     session: SessionDep, parametros: Annotated[ParametrosBusca, Depends(parametros_busca)]
 ) -> FiltrosResponse:
     return await TrabalhoService(session).filtros(parametros)
+
+
+@router_inicio.get(
+    "/inicio",
+    response_model=InicioResponse,
+    summary="Dados da página inicial",
+    description="Endpoint público. Totais de trabalhos, dissertações e locais, e os trabalhos mais recentes.",
+)
+async def inicio(session: SessionDep) -> InicioResponse:
+    return await TrabalhoService(session).inicio()
+
+
+@router_inicio.get(
+    "/tematicas",
+    response_model=list[TematicaContagemResponse],
+    summary="Temáticas com contagem",
+    description=(
+        "Endpoint público. Todas as temáticas, inclusive as sem trabalho, com a quantidade de trabalhos visíveis "
+        "que as têm como principal ou secundária."
+    ),
+)
+async def tematicas(session: SessionDep) -> list[TematicaContagemResponse]:
+    return await TrabalhoService(session).tematicas()
+
+
+@router_inicio.get(
+    "/mapa",
+    response_model=list[LocalMapaResponse],
+    summary="Locais do mapa",
+    description=(
+        "Endpoint público. Locais com trabalhos visíveis e com coordenadas, com a quantidade e a temática principal "
+        "mais frequente. Trabalhos sem coordenadas não entram."
+    ),
+)
+async def mapa(session: SessionDep) -> list[LocalMapaResponse]:
+    return await TrabalhoService(session).mapa()
 
 
 @router.get(
