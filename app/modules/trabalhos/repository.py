@@ -1,5 +1,5 @@
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
@@ -153,13 +153,20 @@ def _condicao_criterio(criterio: Criterio) -> ColumnElement[bool]:
     return and_(*(_condicao_palavra(criterio.campo, palavra) for palavra in criterio.termo.split()))
 
 
-def _condicao_criterios(criterios: Sequence[Criterio]) -> ColumnElement[bool] | None:
+def condicao_palavra(campo: Campo, palavra: str) -> ColumnElement[bool]:
+    """Condição de uma palavra sobre o trabalho; reutilizada pela busca de produtos (R7)."""
+    return _condicao_palavra(campo, palavra)
+
+
+def _condicao_criterios(
+    criterios: Sequence[Criterio], por_criterio: Callable[[Criterio], ColumnElement[bool]] = _condicao_criterio
+) -> ColumnElement[bool] | None:
     """Avaliação da esquerda para a direita, sem precedência. No primeiro par, `e`/`ou` não têm efeito (R5)."""
     atual: ColumnElement[bool] | None = None
     for criterio in criterios:
         if not criterio.termo.strip():
             continue
-        condicao = _condicao_criterio(criterio)
+        condicao = por_criterio(criterio)
         if atual is None:
             atual = not_(condicao) if criterio.operador is Operador.nao else condicao
         elif criterio.operador is Operador.ou:
@@ -233,6 +240,35 @@ def _condicoes_base(parametros: ParametrosBusca) -> list[ColumnElement[bool]]:
 def _condicoes_grupos(parametros: ParametrosBusca, ignorar: str | None = None) -> list[ColumnElement[bool]]:
     condicoes = (_condicao_grupo(grupo, parametros) for grupo in GRUPOS_FILTRO if grupo != ignorar)
     return [condicao for condicao in condicoes if condicao is not None]
+
+
+def condicao_criterios(
+    criterios: Sequence[Criterio], por_criterio: Callable[[Criterio], ColumnElement[bool]]
+) -> ColumnElement[bool] | None:
+    return _condicao_criterios(criterios, por_criterio)
+
+
+def condicoes_periodo(parametros: ParametrosBusca) -> list[ColumnElement[bool]]:
+    """Período e mapa, sobre o trabalho de origem."""
+    condicoes: list[ColumnElement[bool]] = []
+    if parametros.ano_inicial is not None:
+        condicoes.append(Trabalho.ano >= parametros.ano_inicial)
+    if parametros.ano_final is not None:
+        condicoes.append(Trabalho.ano <= parametros.ano_final)
+    if parametros.com_coordenadas:
+        condicoes.append(Trabalho.latitude.is_not(None))
+    return condicoes
+
+
+def condicoes_classificacao(parametros: ParametrosBusca, ignorar: str | None = None) -> list[ColumnElement[bool]]:
+    """Filtros de classificação do trabalho (sem o grupo `produto`), para a busca de produtos."""
+    grupos = (g for g in GRUPOS_FILTRO if g not in ("produto", ignorar))
+    condicoes = (_condicao_grupo(grupo, parametros) for grupo in grupos)
+    return [condicao for condicao in condicoes if condicao is not None]
+
+
+def palavras_positivas(parametros: ParametrosBusca) -> list[str]:
+    return _palavras(parametros)
 
 
 def condicoes_busca(parametros: ParametrosBusca) -> list[ColumnElement[bool]]:

@@ -181,17 +181,18 @@ class ProdutoAdminResponse(SchemaBase):
     imagens: list[ImagemAdminResponse]
 
 
+class ProdutoOrigemResponse(SchemaBase):
+    id: UUID
+    titulo: str
+    ano: int
+
+
 class ProdutoResumoResponse(SchemaBase):
     id: UUID
     nome: str
     tipo: ItemPublicoResponse
     descricao: str
-
-
-class ProdutoOrigemResponse(SchemaBase):
-    id: UUID
-    titulo: str
-    ano: int
+    trabalho: ProdutoOrigemResponse
 
 
 class ImagemResponse(SchemaBase):

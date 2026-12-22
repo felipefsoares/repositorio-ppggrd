@@ -14,7 +14,7 @@ from app.modules.classificacoes.models import TipoProduto
 from app.modules.classificacoes.schemas import ItemPublicoResponse, Lista
 from app.modules.classificacoes.service import ClassificacaoService
 from app.modules.produtos.models import Arquivo, FinalidadeArquivo, Produto, ProdutoImagem
-from app.modules.produtos.repository import ArquivoRepository, ProdutoRepository
+from app.modules.produtos.repository import ArquivoRepository, BuscaProdutoRepository, ProdutoRepository
 from app.modules.produtos.schemas import (
     LOJAS,
     AcaoResponse,
@@ -29,6 +29,9 @@ from app.modules.produtos.schemas import (
     ProdutoResumoResponse,
     ReferenciaResponse,
 )
+from app.modules.trabalhos.schemas import FiltrosResponse, OpcaoFiltroResponse
+from app.shared.busca import Ordem, ParametrosBusca, tem_termo_positivo
+from app.shared.pagination import CriterioResponse, PaginaBusca, ParametrosPaginacao
 from app.shared.referencia import referencia_produto
 
 MB = 1024 * 1024
@@ -100,11 +103,22 @@ def _resposta(arquivo: Arquivo) -> ArquivoResponse:
     )
 
 
+def _resumo_produto(produto: Produto, origem: ProdutoOrigemResponse) -> ProdutoResumoResponse:
+    return ProdutoResumoResponse(
+        id=produto.id,
+        nome=produto.nome,
+        tipo=ItemPublicoResponse(id=produto.tipo_produto.id, nome=produto.tipo_produto.nome),
+        descricao=produto.descricao,
+        trabalho=origem,
+    )
+
+
 class ProdutoService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.arquivos = ArquivoRepository(session)
         self.produtos = ProdutoRepository(session)
+        self.busca = BuscaProdutoRepository(session)
         self.classificacoes = ClassificacaoService(session)
 
     async def receber_arquivo(
@@ -338,16 +352,56 @@ class ProdutoService:
             for produto in await self.produtos.produtos_do_trabalho(trabalho_id)
         ]
 
-    async def resumos_do_trabalho(self, trabalho_id: UUID) -> list[ProdutoResumoResponse]:
-        return [
-            ProdutoResumoResponse(
-                id=produto.id,
-                nome=produto.nome,
-                tipo=ItemPublicoResponse(id=produto.tipo_produto.id, nome=produto.tipo_produto.nome),
-                descricao=produto.descricao,
-            )
-            for produto in await self.produtos.produtos_do_trabalho(trabalho_id)
-        ]
+    async def resumos_do_trabalho(self, origem: ProdutoOrigemResponse) -> list[ProdutoResumoResponse]:
+        return [_resumo_produto(produto, origem) for produto in await self.produtos.produtos_do_trabalho(origem.id)]
+
+    async def buscar(
+        self, parametros: ParametrosBusca, paginacao: ParametrosPaginacao
+    ) -> PaginaBusca[ProdutoResumoResponse]:
+        ordem = parametros.ordem
+        if ordem is Ordem.relevancia and not tem_termo_positivo(parametros):
+            ordem = Ordem.recentes
+        produtos, total = await self.busca.buscar(parametros, ordem, paginacao.offset, paginacao.tamanho)
+        return PaginaBusca[ProdutoResumoResponse](
+            itens=[
+                _resumo_produto(
+                    produto,
+                    ProdutoOrigemResponse(
+                        id=produto.trabalho.id, titulo=produto.trabalho.titulo, ano=produto.trabalho.ano
+                    ),
+                )
+                for produto in produtos
+            ],
+            total=total,
+            pagina=paginacao.pagina,
+            tamanho=paginacao.tamanho,
+            criterios=[
+                CriterioResponse(operador=criterio.operador, campo=criterio.campo, termo=criterio.termo)
+                for criterio in parametros.criterios
+            ],
+            filtros=parametros.filtros_aplicados(),
+        )
+
+    async def filtros(self, parametros: ParametrosBusca) -> FiltrosResponse:
+        """Contagens de produtos; `com_produto` traz o total de produtos que atendem à busca."""
+        contados = await self.busca.contar_filtros(parametros)
+
+        def opcoes(grupo: str) -> list[OpcaoFiltroResponse]:
+            return [
+                OpcaoFiltroResponse(valor=opcao.valor, rotulo=opcao.rotulo, quantidade=opcao.quantidade)
+                for opcao in contados.grupos[grupo]
+            ]
+
+        return FiltrosResponse(
+            ano=opcoes("ano"),
+            tipo_producao=opcoes("tipo_producao"),
+            tematica=opcoes("tematica"),
+            linha_pesquisa=opcoes("linha_pesquisa"),
+            orientador=opcoes("orientador"),
+            local=opcoes("local"),
+            tipo_produto=opcoes("tipo_produto"),
+            com_produto=contados.total,
+        )
 
     async def obter_publico(self, produto_id: UUID) -> ProdutoResponse:
         produto = await self.produtos.obter_publico(produto_id)

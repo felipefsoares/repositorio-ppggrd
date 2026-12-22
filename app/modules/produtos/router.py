@@ -6,9 +6,12 @@ from fastapi.responses import FileResponse
 
 from app.core.exceptions import respostas_erro
 from app.modules.produtos.models import FinalidadeArquivo
-from app.modules.produtos.schemas import ArquivoResponse, ProdutoResponse
+from app.modules.produtos.schemas import ArquivoResponse, ProdutoResponse, ProdutoResumoResponse
 from app.modules.produtos.service import ProdutoService
+from app.modules.trabalhos.schemas import FiltrosResponse
+from app.shared.busca import ParametrosBusca, parametros_busca
 from app.shared.dependencies import SessionDep, obter_conta_atual
+from app.shared.pagination import PaginaBusca, ParametrosPaginacao
 
 router = APIRouter(prefix="/produtos", tags=["Produtos"])
 
@@ -38,6 +41,41 @@ async def enviar_arquivo(
     arquivo: Annotated[UploadFile, File(description="O arquivo.")],
 ) -> ArquivoResponse:
     return await ProdutoService(session).receber_arquivo(finalidade, arquivo.filename, arquivo.file)
+
+
+@router.get(
+    "",
+    response_model=PaginaBusca[ProdutoResumoResponse],
+    summary="Buscar produtos",
+    description=(
+        "Endpoint público. Mesmos critérios e filtros da busca de trabalhos; `todos` e `produto` olham o nome e a "
+        "descrição do produto, e os demais campos o trabalho de origem. Só produtos de trabalhos visíveis. "
+        "`tipo_produto_id` filtra o produto; `ordem=titulo` ordena pelo nome do produto."
+    ),
+    responses=respostas_erro(422),
+)
+async def buscar_produtos(
+    session: SessionDep,
+    paginacao: Annotated[ParametrosPaginacao, Depends()],
+    parametros: Annotated[ParametrosBusca, Depends(parametros_busca)],
+) -> PaginaBusca[ProdutoResumoResponse]:
+    return await ProdutoService(session).buscar(parametros, paginacao)
+
+
+@router.get(
+    "/filtros",
+    response_model=FiltrosResponse,
+    summary="Opções de filtro com contagem de produtos",
+    description=(
+        "Endpoint público. Aceita os mesmos parâmetros da busca, sem ordem nem paginação. As contagens são de "
+        "produtos; `com_produto` traz o total de produtos que atendem à busca."
+    ),
+    responses=respostas_erro(422),
+)
+async def filtros_de_produtos(
+    session: SessionDep, parametros: Annotated[ParametrosBusca, Depends(parametros_busca)]
+) -> FiltrosResponse:
+    return await ProdutoService(session).filtros(parametros)
 
 
 @router.get(

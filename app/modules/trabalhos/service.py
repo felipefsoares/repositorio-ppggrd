@@ -13,7 +13,7 @@ from app.modules.classificacoes.models import ItemLista, LocalEstudo
 from app.modules.classificacoes.schemas import ItemPublicoResponse, Lista
 from app.modules.classificacoes.service import ClassificacaoService
 from app.modules.produtos.models import Arquivo, FinalidadeArquivo
-from app.modules.produtos.schemas import ArquivoResponse, ReferenciaResponse
+from app.modules.produtos.schemas import ArquivoResponse, ProdutoOrigemResponse, ReferenciaResponse
 from app.modules.produtos.service import ProdutoService
 from app.modules.trabalhos.models import Trabalho
 from app.modules.trabalhos.repository import LinhaResumo, TrabalhoRepository
@@ -412,6 +412,8 @@ class TrabalhoService:
             semelhantes=SemelhantesResponse(
                 tematica=semelhantes.tematica, local=semelhantes.local, orientacao=semelhantes.orientacao
             ),
-            produtos=await self.produtos.resumos_do_trabalho(trabalho.id),
+            produtos=await self.produtos.resumos_do_trabalho(
+                ProdutoOrigemResponse(id=trabalho.id, titulo=trabalho.titulo, ano=trabalho.ano)
+            ),
             relacionados=[_resumo(linha) for linha in relacionados],
         )
